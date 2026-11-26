@@ -58,6 +58,7 @@ static Mips64Status mips64_execute_nop(Mips64CPU* cpu, const Mips64Decoded* inst
 	return MIPS64_STATUS_OK;
 } 
 
+
 // =================================================================OPCODE==============================
 static Mips64Status mips64_execute_addi(Mips64CPU* cpu, const Mips64Decoded* instruction) {
 	if (cpu == NULL || instruction == NULL) {
@@ -320,7 +321,6 @@ static Mips64Status mips64_execute_bnel(Mips64CPU* cpu, const Mips64Decoded* ins
 
 // TODO CACHE
 // static Mips64Status mips64_execute_daddi(Mips64CPU* cpu, const Mips64Decoded* instruction) {}
-
 static Mips64Status mips64_execute_daddi(Mips64CPU* cpu, const Mips64Decoded* instruction) {
 	if (cpu == NULL || instruction == NULL) {
 		return MIPS64_STATUS_INVALID_ARGUMENT;
@@ -754,16 +754,169 @@ static Mips64Status mips64_execute_dsllv(Mips64CPU* cpu, const Mips64Decoded* in
 	return MIPS64_STATUS_OK;
 }
 
-static Mips64Status mips64_execute_dsllv(Mips64CPU* cpu, const Mips64Decoded* instruction) {
+static Mips64Status mips64_execute_dsra(Mips64CPU* cpu, const Mips64Decoded* instruction) {
+	if (cpu == NULL || instruction == NULL) {
+		return MIPS64_STATUS_INVALID_ARGUMENT;
+	}
+
+	uint32_t s = instruction->shamt;
+
+	uint64_t value = cpu->gpr[instruction->rt];
+
+	uint64_t result = arithmetic_shift_right64(value, s);
+
+	if (instruction->rd != 0u) {
+		cpu->gpr[instruction->rd] = result;
+	}
+
+	cpu->gpr[0] = UINT64_C(0);
+	cpu->pc += UINT64_C(4);
+
+	return MIPS64_STATUS_OK;
+}
+
+static Mips64Status mips64_execute_dsra32(Mips64CPU* cpu, const Mips64Decoded* instruction) {
+	if (cpu == NULL || instruction == NULL) {
+		return MIPS64_STATUS_INVALID_ARGUMENT;
+	}
+
+	uint32_t s = instruction->shamt + 32u;
+
+	uint64_t value = cpu->gpr[instruction->rt];
+
+	uint64_t result = arithmetic_shift_right64(value, s);
+
+	if (instruction->rd != 0u) {
+		cpu->gpr[instruction->rd] = result;
+	}
+
+	cpu->gpr[0] = UINT64_C(0);
+	cpu->pc += UINT64_C(4);
+
+	return MIPS64_STATUS_OK;
+}
+
+static Mips64Status mips64_execute_dsrav(Mips64CPU* cpu, const Mips64Decoded* instruction) {
 	if (cpu == NULL || instruction == NULL) {
 		return MIPS64_STATUS_INVALID_ARGUMENT;
 	}
 	
-	uint64_t result;
+	uint32_t s = (uint32_t)cpu->gpr[instruction->rs];
+	uint64_t value = cpu->gpr[instruction->rt];
 
-	if (instruction->rd != 0) {
+	uint64_t result = arithmetic_shift_right64(value, s);
+
+	if (instruction->rd != 0u) {
 		cpu->gpr[instruction->rd] = result;
 	}
+
+	cpu->gpr[0] = UINT64_C(0);
+	cpu->pc += UINT64_C(4);
+
+	return MIPS64_STATUS_OK;
+}
+
+static Mips64Status mips64_execute_dsrl(Mips64CPU* cpu, const Mips64Decoded* instruction) {
+	if (cpu == NULL || instruction == NULL) {
+		return MIPS64_STATUS_INVALID_ARGUMENT;
+	}
+
+	uint32_t s = instruction->shamt;
+	uint64_t value = cpu->gpr[instruction->rt];
+
+	uint64_t result = value >> s;
+
+	if (instruction->rd != 0u) {
+		cpu->gpr[instruction->rd] = result;
+	}
+
+	cpu->gpr[0] = UINT64_C(0);
+	cpu->pc += UINT64_C(4);
+
+	return MIPS64_STATUS_OK;
+}
+
+static Mips64Status mips64_execute_dsrl32(Mips64CPU* cpu, const Mips64Decoded* instruction) {
+	if (cpu == NULL || instruction == NULL) {
+		return MIPS64_STATUS_INVALID_ARGUMENT;
+	}
+
+	uint32_t s = instruction->shamt + 32u;
+	uint64_t value = cpu->gpr[instruction->rt];
+
+	uint64_t result = value >> s;
+
+	if (instruction->rd != 0u) {
+		cpu->gpr[instruction->rd] = result;
+	}
+
+	cpu->gpr[0] = UINT64_C(0);
+	cpu->pc += UINT64_C(4);
+
+	return MIPS64_STATUS_OK;
+}
+
+static Mips64Status mips64_execute_dsrlv(Mips64CPU* cpu, const Mips64Decoded* instruction) {
+	if (cpu == NULL || instruction == NULL) {
+		return MIPS64_STATUS_INVALID_ARGUMENT;
+	}
+
+	uint32_t s = (uint32_t)cpu->gpr[instruction->rs];
+	uint64_t value = cpu->gpr[instruction->rt];
+
+	uint64_t result = value >> s;
+
+	if (instruction->rd != 0u) {
+		cpu->gpr[instruction->rd] = result;
+	}
+
+	cpu->gpr[0] = UINT64_C(0);
+	cpu->pc += UINT64_C(4);
+
+	return MIPS64_STATUS_OK;
+}
+
+static Mips64Status mips64_execute_dsub(Mips64CPU* cpu, const Mips64Decoded* instruction) {
+	if (cpu == NULL || instruction == NULL) {
+		return MIPS64_STATUS_INVALID_ARGUMENT;
+	}
+
+	uint64_t v1 = cpu->gpr[instruction->rs];
+	uint64_t v2 = cpu->gpr[instruction->rt];
+
+	uint64_t temp = v1 - v2;
+
+	if (temp > UINT64_MAX || temp < UINT64_MAX) {
+		return MIPS64_STATUS_INTEGER_OVERFLOW;
+	}
+
+	if (instruction->rd != 0) {
+		cpu->gpr[instruction->rd] = temp;
+	}
+
+	cpu->gpr[0] = UINT64_C(0);
+	cpu->pc += UINT64_C(4);
+
+	return MIPS64_STATUS_OK;
+}
+
+static Mips64Status mips64_execute_ehb(Mips64CPU* cpu, const Mips64Decoded* instruction) {
+	if (cpu == NULL || instruction == NULL) {
+		return MIPS64_STATUS_INVALID_ARGUMENT;
+	}
+
+	/* TODO IN FUTURE!!!!!
+		Now we haven't the pipeline for release the issue behavior on a pipelined processor by stopping execution until all execu-
+		tion hazards have been cleared. Other than those that might be created as a consequence of setting StatusCU0, there
+		are no execution hazards visible to an unprivileged program running in User Mode. It's been in future;
+
+		Also when been that JALR.HB, JR.HB, and ERET instructions
+		- JALR.HB;
+		- JR.HB;
+		- ERET;
+	*/
+
+	// ClearExecutionHazards();
 
 	cpu->gpr[0] = UINT64_C(0);
 	cpu->pc += UINT64_C(4);
@@ -782,11 +935,17 @@ Mips64Status mips64_cpu_execute(Mips64CPU* cpu, const Mips64Decoded* raw_instruc
 
 	switch (raw_instruction->opcode) {
 	case MIPS64_OPCODE_SPECIAL:
-		return mips64_execute_special(cpu, raw_instruction);
-
+		return mips64_execute_special(cpu, raw_instruction); 
 	case MIPS64_OPCODE_DADDIU:
 		return mips64_execute_daddiu(cpu, raw_instruction);
 
+	default:
+		return MIPS64_STATUS_NOT_IMPLEMENTED;
+	}
+
+	switch (raw_instruction->function) {
+	case 1:
+	case 2:
 	default:
 		return MIPS64_STATUS_NOT_IMPLEMENTED;
 	}
