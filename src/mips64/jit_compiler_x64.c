@@ -1,5 +1,12 @@
 #include "mips64/jit_compiler_x64.h"
 
+/*
+	TODO
+	In fact, it's not even 5%; 
+	I made a huge mistake by starting to use the Jit compiler too early. That's not allowed. I need to first run all the tests described in the documentation, and then develop based on that in C++, 
+	not C! Don't try to repeat my mistakes. 
+*/
+
 void JIT_LOAD32(struct JITParsing* p, int d, int s, int o) {
 	JIT__INFO(p)
 

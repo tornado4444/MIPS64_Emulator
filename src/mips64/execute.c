@@ -354,7 +354,7 @@ static Mips64Status mips64_execute_daddi(Mips64CPU* cpu, const Mips64Decoded* in
 	return MIPS64_STATUS_OK;
 }
 
-static Mips64Status mips64_execute_daddiu(Mips64CPU* cpu, const Mips64Decoded* instruction) { // Operation: GPR[rd] <- GPR[rs] + GPR[rt];
+static Mips64Status mips64_execute_daddiu(Mips64CPU* cpu, const Mips64Decoded* instruction) { 
 	if (cpu == NULL || instruction == NULL) {
 		return MIPS64_STATUS_INVALID_ARGUMENT;
 	}
@@ -373,7 +373,93 @@ static Mips64Status mips64_execute_daddiu(Mips64CPU* cpu, const Mips64Decoded* i
 	cpu->pc += UINT64_C(4);
 
 	return MIPS64_STATUS_OK;
+}
 
+static Mips64Status mips64_execute_j(Mips64CPU* cpu, const Mips64Decoded* instruction) {
+	if (cpu == NULL || instruction == NULL) {
+		return MIPS64_STATUS_INVALID_ARGUMENT;
+	}
+
+	uint64_t instr_index = (uint64_t)cpu->target & UINT32_C(0X3FFFFFF);
+
+	uint64_t target_pc = cpu->pc + UINT64_C(4);
+
+	uint64_t pc_upper = target_pc & UINT64_C(0xFFFFFFFFF0000000);
+	 
+	uint64_t target_low = instr_index << 2;
+
+	uint64_t target = pc_upper | target_low;
+
+	cpu->branch_target = target;
+	cpu->branch_pending = true;
+
+	cpu->gpr[0] = UINT64_C(0);
+	cpu->pc = target_pc;
+
+	return MIPS64_STATUS_OK;
+}
+
+static Mips64Status mips64_execute_jal(Mips64CPU* cpu, const Mips64Decoded* instruction) { 
+	if (cpu == NULL || instruction == NULL) {
+		return MIPS64_STATUS_INVALID_ARGUMENT;
+	}
+
+	uint64_t instr_index = (uint64_t)instruction->target & UINT32_C(0X3FFFFFF);
+
+	uint64_t target_pc = cpu->pc + UINT64_C(4);
+
+	uint64_t pc_upper = target_pc & UINT64_C(0xFFFFFFFFF0000000);
+
+	uint64_t target_low = instr_index << 2;
+
+	uint64_t target = pc_upper | target_low;
+
+	cpu->gpr[31] = cpu->pc + UINT64_C(8);
+
+	cpu->branch_target = target;
+	cpu->branch_pending = true;
+
+	cpu->gpr[0] = target_pc;
+	cpu->pc += UINT64_C(4);
+	return MIPS64_STATUS_OK;
+}
+
+static Mips64Status mips64_execute_jalx(Mips64CPU* cpu, const Mips64Decoded* instruction) { 
+	if (cpu == NULL || instruction == NULL) {
+		return MIPS64_STATUS_INVALID_ARGUMENT;
+	}
+
+	/*
+		JALX requires microMIPS or MIPS16e support.
+		Not implemented yet.
+	 */
+
+	/*uint64_t instr_index = (uint64_t)instruction->target & UINT32_C(0X3FFFFFF);
+
+	uint64_t target_pc = cpu->pc + UINT64_C(4);
+
+	uint64_t pc_upper = target_pc & UINT64_C(0xFFFFFFFFF0000000);
+
+	uint64_t target_low = instr_index << 2;
+
+	uint64_t target = pc_upper | target_low;
+
+	cpu->gpr[31] = cpu->pc + UINT64_C(8);
+
+	cpu->branch_target = target;
+	cpu->branch_pending = true;
+
+	cpu->gpr[0] = target_pc;
+	cpu->pc += UINT64_C(4);*/
+
+	/*TODO
+		ISAMode when been COP0!!!!!
+	*/
+
+	cpu->gpr[0] = UINT64_C(0);
+	cpu->pc += UINT64_C(4);
+
+	return MIPS64_STATUS_OK;
 }
 
 static Mips64Status mips64_execute_special(Mips64CPU* cpu, const Mips64Decoded* instruction) {
@@ -921,6 +1007,122 @@ static Mips64Status mips64_execute_ehb(Mips64CPU* cpu, const Mips64Decoded* inst
 	cpu->gpr[0] = UINT64_C(0);
 	cpu->pc += UINT64_C(4);
 
+	return MIPS64_STATUS_OK;
+}
+
+static Mips64Status mips64_execute_jalr(Mips64CPU* cpu, const Mips64Decoded* instruction) {
+	if (cpu == NULL || instruction == NULL) {
+		return MIPS64_STATUS_INVALID_ARGUMENT;
+	}
+
+	uint64_t temp = cpu->gpr[instruction->rs];
+
+	uint64_t pc_ok = cpu->pc + UINT64_C(8);
+
+	if (instruction->rd != 0u) {
+		cpu->gpr[instruction->rd] = pc_ok;
+	}
+
+	/* TODO 
+		While compressed ISA does not result in:
+
+		Config1_CA = 0
+
+		Only when been COP0, but...COP0, COP1, COP2 etc...I will implement it for Vulkan itself
+	*/
+
+	/*if (!MIPS64_ISA_MODE_COMPRESSED) {
+		cpu->pc = temp;
+	}
+	else {
+		...(temp & ~UINT64_C(1));
+	}*/
+
+	cpu->gpr[0] = UINT64_C(0);
+	cpu->pc += UINT64_C(4);
+
+	return MIPS64_STATUS_OK;
+}
+
+static Mips64Status mips64_execute_jalr_hb(Mips64CPU* cpu, const Mips64Decoded* instruction) {
+	if (cpu == NULL || instruction == NULL) {
+		return MIPS64_STATUS_INVALID_ARGUMENT;
+	}
+
+	uint64_t temp = cpu->gpr[instruction->rs];
+	
+	uint64_t pc_ok = cpu->pc + UINT64_C(8);
+
+	if (instruction->rd != 0) {
+		cpu->gpr[instruction->rd] = pc_ok;
+	}
+
+	/* TODO
+		While compressed ISA does not result in:
+
+		Config1_CA = 0
+
+		Only when been COP0, but...COP0, COP1, COP2 etc...I will implement it for Vulkan itself
+	*/
+
+	/*if (!MIPS64_ISA_MODE_COMPRESSED) {
+		cpu->pc = temp;
+	}
+	else {
+		...
+	}*/
+
+	/* TODO
+		ClearHazards();
+
+		Now we haven't the pipeline for release the issue behavior on a pipelined processor by stopping execution until all execu-
+		tion hazards have been cleared. Other than those that might be created as a consequence of setting StatusCU0, there
+		are no execution hazards visible to an unprivileged program running in User Mode. It's been in future;
+	*/
+
+	cpu->gpr[0] = UINT64_C(0);
+	cpu->pc += UINT64_C(4);
+	return MIPS64_STATUS_OK;
+}
+
+static Mips64Status mips64_execute_jalr_hb(Mips64CPU* cpu, const Mips64Decoded* instruction) {
+	if (cpu == NULL || instruction == NULL) {
+		return MIPS64_STATUS_INVALID_ARGUMENT;
+	}
+
+	uint64_t temp = cpu->gpr[instruction->rs];
+
+	uint64_t pc_ok = cpu->pc + UINT64_C(8);
+
+	if (instruction->rd != 0) {
+		cpu->gpr[instruction->rd] = pc_ok;
+	}
+
+	/* TODO
+		While compressed ISA does not result in:
+
+		Config1_CA = 0
+
+		Only when been COP0, but...COP0, COP1, COP2 etc...I will implement it for Vulkan itself
+	*/
+
+	/*if (!MIPS64_ISA_MODE_COMPRESSED) {
+		cpu->pc = temp;
+	}
+	else {
+		...
+	}*/
+
+	/* TODO
+		ClearHazards();
+
+		Now we haven't the pipeline for release the issue behavior on a pipelined processor by stopping execution until all execu-
+		tion hazards have been cleared. Other than those that might be created as a consequence of setting StatusCU0, there
+		are no execution hazards visible to an unprivileged program running in User Mode. It's been in future;
+	*/
+
+	cpu->gpr[0] = UINT64_C(0);
+	cpu->pc += UINT64_C(4);
 	return MIPS64_STATUS_OK;
 }
 

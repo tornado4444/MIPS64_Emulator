@@ -51,7 +51,12 @@ typedef enum Mips64Identifier {
 	UNPREDICTABLE, 
 	UNDEFINED,
 	UNSTABLE
-};
+} Mips64Identifier;
+
+typedef enum Mips64ISAMode {
+	MIPS64_ISA_MODE_MIPS = 0,
+	MIPS64_ISA_MODE_COMPRESSED = 1
+} Mips64ISAMode;
 
 typedef enum Mips64StopReason {
 	MIPS64_STOP_REASON_NONE = 0,

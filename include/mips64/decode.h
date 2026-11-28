@@ -13,7 +13,7 @@
 	- Decoder tests separate from the CPU;
 	- Different ISA versions;
 	- MIPS64 Release 2 and Release 6 + other Releases;
-	- microMIPS;
+	- microMIPS;(not even)
 	Separate representation of the decoded instruction.
 	In addition, we must not forget that coprocessors are not implemented, so there is simply no point in adding the possibility now.
 */

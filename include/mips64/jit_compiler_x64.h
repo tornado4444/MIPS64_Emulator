@@ -12,8 +12,10 @@
 * ===========================================================================
 */
 
+// TODO This isn't enough! It needs to be more productive and optimized, because I haven't used it in practice yet! My mistake!
 #pragma once
 
+// SHIT! MAKING IT'S ON FUTURE C++ MAN!
 #include <stdint.h>
 #include <stdio.h>
 
