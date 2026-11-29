@@ -26,6 +26,7 @@ typedef struct Mips64Decoded {
 	uint8_t rd;
 	uint8_t shift_amount;
 	uint8_t function;
+	uint8_t base;
 
 	uint16_t immediate;
 	uint16_t offset;

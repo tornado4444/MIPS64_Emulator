@@ -462,6 +462,49 @@ static Mips64Status mips64_execute_jalx(Mips64CPU* cpu, const Mips64Decoded* ins
 	return MIPS64_STATUS_OK;
 }
 
+static Mips64Status mips64_execute_lb(Mips64CPU* cpu, const Mips64Decoded* instruction, const Memory* memory) {
+	/* TODO
+		NEED BEEN RELEASE LATER!!!!! WHILE IGNORE THIS!
+	*/
+	
+	if (cpu == NULL || instruction == NULL || memory == NULL) {
+		return MIPS64_STATUS_INVALID_ARGUMENT;
+	}
+
+	/*
+		Operation:
+			vAddr ← sign_extend(offset) + GPR[base]
+			(pAddr, CCA) ← AddressTranslation (vAddr, DATA, LOAD)
+			pAddr ← pAddrPSIZE-1..3 || (pAddr2..0 xor ReverseEndian3)
+			memdoubleword ← LoadMemory (CCA, BYTE, pAddr, vAddr, DATA)
+			byte ← vAddr2..0 xor BigEndianCPU3
+			GPR[rt] ← sign_extend(memdoubleword7+8*byte..8*byte)
+	*/
+	
+	uint64_t address = cpu->gpr[instruction->rs + (uint64_t)(int64_t)(int16_t)instruction->immediate];
+
+	uint8_t byte;
+	Mips64MemoryStatus memory_status = mips64_memory_read8(memory, address, &byte);
+	
+	if (memory_status != MIPS64_MEMORY_OK) {
+		return MIPS64_MEMORY_ERROR;
+	}
+
+	/* TODO
+		vAddr -> is a virtual memory, we are not using it at the moment, been using later;
+		pAddr -> is a PhysicalAddress been release later too
+	*/
+	uint64_t value = (uint64_t)(int64_t)(int8_t)byte;
+	
+	if (instruction->rt != 0u) {
+		cpu->gpr[instruction->rt] = value;
+	}
+
+	cpu->gpr[0] = UINT64_C(0);
+	cpu->pc += UINT64_C(4);
+	return MIPS64_STATUS_OK;
+}
+
 static Mips64Status mips64_execute_special(Mips64CPU* cpu, const Mips64Decoded* instruction) {
 	if (cpu == NULL) {
 		return MIPS64_STATUS_INVALID_ARGUMENT;
@@ -1097,6 +1140,122 @@ static Mips64Status mips64_execute_jalr_hb(Mips64CPU* cpu, const Mips64Decoded* 
 	if (instruction->rd != 0) {
 		cpu->gpr[instruction->rd] = pc_ok;
 	}
+
+	/* TODO
+		While compressed ISA does not result in:
+
+		Config1_CA = 0
+
+		Only when been COP0, but...COP0, COP1, COP2 etc...I will implement it for Vulkan itself
+	*/
+
+	/*if (!MIPS64_ISA_MODE_COMPRESSED) {
+		cpu->pc = temp;
+	}
+	else {
+		...
+	}*/
+
+	/* TODO
+		ClearHazards();
+
+		Now we haven't the pipeline for release the issue behavior on a pipelined processor by stopping execution until all execu-
+		tion hazards have been cleared. Other than those that might be created as a consequence of setting StatusCU0, there
+		are no execution hazards visible to an unprivileged program running in User Mode. It's been in future;
+	*/
+
+	cpu->gpr[0] = UINT64_C(0);
+	cpu->pc += UINT64_C(4);
+	return MIPS64_STATUS_OK;
+}
+
+static Mips64Status mips64_execute_jr(Mips64CPU* cpu, const Mips64Decoded* instruction) {
+	if (cpu == NULL || instruction == NULL) {
+		return MIPS64_STATUS_INVALID_ARGUMENT;
+	}
+
+	uint64_t temp = cpu->gpr[instruction->rs];
+
+	/* TODO 
+		I+1:if Config1CA = 0 then
+			PC ← temp
+		else
+			PC ← tempGPRLEN-1..1 || 0
+			ISAMode ← temp0
+		endif
+	*/
+
+	/* TODO
+		While compressed ISA does not result in:
+
+		Config1_CA = 0
+
+		Only when been COP0, but...COP0, COP1, COP2 etc...I will implement it for Vulkan itself
+	*/
+
+	/*if (!MIPS64_ISA_MODE_COMPRESSED) {
+		cpu->pc = temp;
+	}
+	else {
+		...
+	}*/
+
+	/* TODO
+		ClearHazards();
+
+		Now we haven't the pipeline for release the issue behavior on a pipelined processor by stopping execution until all execu-
+		tion hazards have been cleared. Other than those that might be created as a consequence of setting StatusCU0, there
+		are no execution hazards visible to an unprivileged program running in User Mode. It's been in future;
+	*/
+
+	cpu->gpr[0] = UINT64_C(0);
+	cpu->pc += UINT64_C(4);
+	return MIPS64_STATUS_OK;
+}
+
+static Mips64Status mips64_execute_jr_hb(Mips64CPU* cpu, const Mips64Decoded* instruction) {
+	/*
+	*	Example: Clearing hazards due to an ASID change
+	*	Routine called to modify ASID and return with the new
+	*	mapping established.
+	*
+	*	a0 = New ASID to establish
+	*	mfc0 v0, C0_EntryHi			- Read current ASID 
+	*	li v1, ~M_EntryHiASID		- Get negative mask for field 
+	*	and v0, v0, v1 Clear out current ASID value 
+	*	or v0, v0, a0 OR in new ASID value 
+	*	mtc0 v0, C0_EntryHi Rewrite EntryHi with new ASID 
+	*	jr.hb ra Return, clearing the hazard
+	*	nop
+	*	Example : Making a write to the instruction stream visible
+	*	
+	*	Routine called after new instructions are written to
+	*	make them visible and return with the hazards cleared.
+	*	
+	*	{ Synchronize the caches - see the SYNCI and CACHE instructions }
+	*		sync  Force memory synchronization 
+	*	jr.hb ra  Return, clearing the hazard 
+	*	nop
+	*	Example : Clearing instruction hazards in - line
+	*	la AT, 10f
+	*	jr.hb AT Jump to next instruction, clearing 
+	*	nop  hazards 
+	*/
+	
+	if (cpu == NULL || instruction == NULL) {
+		return MIPS64_STATUS_INVALID_ARGUMENT;
+	}
+
+	uint64_t temp = cpu->gpr[instruction->rs];
+
+	/* TODO
+		I+1:if Config1CA = 0 then
+				PC ← temp
+			else
+				PC ← tempGPRLEN-1..1 || 0
+				ISAMode ← temp0
+			endif
+	*/
 
 	/* TODO
 		While compressed ISA does not result in:
