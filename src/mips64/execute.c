@@ -481,7 +481,7 @@ static Mips64Status mips64_execute_lb(Mips64CPU* cpu, const Mips64Decoded* instr
 			GPR[rt] ← sign_extend(memdoubleword7+8*byte..8*byte)
 	*/
 	
-	uint64_t address = cpu->gpr[instruction->rs + (uint64_t)(int64_t)(int16_t)instruction->immediate];
+	uint64_t address = cpu->gpr[instruction->base + (uint64_t)(int64_t)(int16_t)instruction->offset];
 
 	uint8_t byte;
 	Mips64MemoryStatus memory_status = mips64_memory_read8(memory, address, &byte);
@@ -494,8 +494,51 @@ static Mips64Status mips64_execute_lb(Mips64CPU* cpu, const Mips64Decoded* instr
 		vAddr -> is a virtual memory, we are not using it at the moment, been using later;
 		pAddr -> is a PhysicalAddress been release later too
 	*/
-	uint64_t value = (uint64_t)(int64_t)(int8_t)byte;
+	int64_t value = (uint64_t)(int64_t)(int8_t)byte;
 	
+	if (instruction->rt != 0u) {
+		cpu->gpr[instruction->rt] = value;
+	}
+
+	cpu->gpr[0] = INT64_C(0);
+	cpu->pc += INT64_C(4);
+	return MIPS64_STATUS_OK;
+}
+
+static Mips64Status mips64_execute_lbu(Mips64CPU* cpu, const Mips64Decoded* instruction, const Memory* memory) {
+	/* TODO
+		NEED BEEN RELEASE LATER!!!!! WHILE IGNORE THIS!
+	*/
+
+	if (cpu == NULL || instruction == NULL || memory == NULL) {
+		return MIPS64_STATUS_INVALID_ARGUMENT;
+	}
+
+	/*
+		Operation:
+			vAddr ← sign_extend(offset) + GPR[base]
+			(pAddr, CCA) ← AddressTranslation (vAddr, DATA, LOAD)
+			pAddr ← pAddrPSIZE-1..3 || (pAddr2..0 xor ReverseEndian3)
+			memdoubleword ← LoadMemory (CCA, BYTE, pAddr, vAddr, DATA)
+			byte ← vAddr2..0 xor BigEndianCPU3
+			GPR[rt] ← sign_extend(memdoubleword7+8*byte..8*byte)
+	*/
+
+	uint64_t address = cpu->gpr[instruction->base + (uint64_t)(int64_t)(uint16_t)instruction->offset];
+
+	uint8_t byte;
+	Mips64MemoryStatus memory_status = mips64_memory_read8(memory, address, &byte);
+
+	if (memory_status != MIPS64_MEMORY_OK) {
+		return MIPS64_MEMORY_ERROR;
+	}
+
+	/* TODO
+		vAddr -> is a virtual memory, we are not using it at the moment, been using later;
+		pAddr -> is a PhysicalAddress been release later too
+	*/
+	uint64_t value = (uint64_t)(int64_t)(uint8_t)byte;
+
 	if (instruction->rt != 0u) {
 		cpu->gpr[instruction->rt] = value;
 	}
@@ -505,18 +548,568 @@ static Mips64Status mips64_execute_lb(Mips64CPU* cpu, const Mips64Decoded* instr
 	return MIPS64_STATUS_OK;
 }
 
-static Mips64Status mips64_execute_special(Mips64CPU* cpu, const Mips64Decoded* instruction) {
-	if (cpu == NULL) {
+static Mips64Status mips64_execute_lbu(Mips64CPU* cpu, const Mips64Decoded* instruction, const Memory* memory) {
+	/* TODO
+		NEED BEEN RELEASE LATER!!!!! WHILE IGNORE THIS!
+	*/
+
+	if (cpu == NULL || instruction == NULL || memory == NULL) {
 		return MIPS64_STATUS_INVALID_ARGUMENT;
 	}
 
-	switch (instruction->function) {
-	case MIPS64_FUNCT_DADDU:
-		return mips64_execute_daddu(cpu, instruction);
-	default:
-		printf("Error or incorrect opcode: 0x%02X\n", (unsigned)instruction->function);
-		return MIPS64_STATUS_NOT_IMPLEMENTED;
+	/*
+		Operation:
+			vAddr ← sign_extend(offset) + GPR[base]
+			(pAddr, CCA) ← AddressTranslation (vAddr, DATA, LOAD)
+			pAddr ← pAddrPSIZE-1..3 || (pAddr2..0 xor ReverseEndian3)
+			memdoubleword ← LoadMemory (CCA, BYTE, pAddr, vAddr, DATA)
+			byte ← vAddr2..0 xor BigEndianCPU3
+			GPR[rt] ← sign_extend(memdoubleword7+8*byte..8*byte)
+	*/
+
+	uint64_t address = cpu->gpr[instruction->base + (uint64_t)(int64_t)(uint16_t)instruction->offset];
+
+	uint8_t byte;
+	Mips64MemoryStatus memory_status = mips64_memory_read8(memory, address, &byte);
+
+	if (memory_status != MIPS64_MEMORY_OK) {
+		return MIPS64_MEMORY_ERROR;
 	}
+
+	/* TODO
+		vAddr -> is a virtual memory, we are not using it at the moment, been using later;
+		pAddr -> is a PhysicalAddress been release later too
+	*/
+	uint64_t value = (uint64_t)(int64_t)(uint8_t)byte;
+
+	if (instruction->rt != 0u) {
+		cpu->gpr[instruction->rt] = value;
+	}
+
+	cpu->gpr[0] = UINT64_C(0);
+	cpu->pc += UINT64_C(4);
+	return MIPS64_STATUS_OK;
+}
+
+static Mips64Status mips64_execute_ld(Mips64CPU* cpu, const Mips64Decoded* instruction, const Memory* memory) {
+	/* TODO
+		NEED BEEN RELEASE LATER!!!!! WHILE IGNORE THIS!
+	*/
+
+	if (cpu == NULL || instruction == NULL || memory == NULL) {
+		return MIPS64_STATUS_INVALID_ARGUMENT;
+	}
+
+	/*
+		Operation:
+			vAddr ← sign_extend(offset) + GPR[base]
+			if vAddr2..0 ≠ 03 then
+			SignalException(AddressError)
+			endif
+			(pAddr, CCA) ← AddressTranslation (vAddr, DATA, LOAD)
+			memdoubleword ← LoadMemory (CCA, DOUBLEWORD, pAddr, vAddr, DATA)
+			GPR[rt] ← memdoubleword
+	*/
+
+	uint64_t address = cpu->gpr[instruction->base + (uint64_t)(int64_t)(uint16_t)instruction->offset];
+
+	uint8_t byte;
+	Mips64MemoryStatus memory_status = mips64_memory_read8(memory, address, &byte);
+
+	if (memory_status != MIPS64_MEMORY_OK) {
+		return MIPS64_MEMORY_ERROR;
+	}
+
+	/* TODO
+		vAddr -> is a virtual memory, we are not using it at the moment, been using later;
+		pAddr -> is a PhysicalAddress been release later too
+	*/
+	uint64_t value = (uint64_t)(int64_t)(uint8_t)byte;
+
+	if (instruction->rt != 0u) {
+		cpu->gpr[instruction->rt] = value;
+	}
+
+	cpu->gpr[0] = UINT64_C(0);
+	cpu->pc += UINT64_C(4);
+	return MIPS64_STATUS_OK;
+}
+
+static Mips64Status mips64_execute_ldc1(Mips64CPU* cpu, const Mips64Decoded* instruction, const Memory* memory /*, later const FPU* fpu*/) {
+	if (cpu == NULL || instruction == NULL || memory == NULL /* || fpu == NULL*/) {
+		return MIPS64_STATUS_INVALID_ARGUMENT;
+	}
+	/* TODO
+	* https://wiki.chuang.ac.cn/_media/md00087-2b-mips64bis-afp-05.04.pdf
+	* Page 208, Volume II-A, Load Doubleword to Floating Point
+	* Format: LDC1 ft, offset(base);
+	* Description: FPR[ft] ← memory[GPR[base] + offset]
+	* FPR - it's parametr on FPU(Floating Point Unit), will been release later
+	* The contents of the 64-bit doubleword at the memory location specified by the aligned effective address are fetched
+	* and placed in FPR ft. The 16-bit signed offset is added to the contents of GPR base to form the effective address.
+	* Restrictions:
+	* An Address Error exception occurs if EffectiveAddress2..0 ≠ 0 (not doubleword-aligned).
+	* Operation:
+	* vAddr ← sign_extend(offset) + GPR[base]
+	* if vAddr2..0 ≠ 03 then
+	* SignalException(AddressError)
+	* endif
+	* (pAddr, CCA) ← AddressTranslation (vAddr, DATA, LOAD)
+	* memdoubleword ← LoadMemory(CCA, DOUBLEWORD, pAddr, vAddr, DATA)
+	* StoreFPR(ft, UNINTERPRETED_DOUBLEWORD, memdoubleword)
+	*/
+
+	cpu->gpr[0] = UINT64_C(0);
+	cpu->pc += UINT64_C(4);
+	return MIPS64_STATUS_OK;
+}
+
+static Mips64Status mips64_execute_ldc2(Mips64CPU* cpu, const Mips64Decoded* instruction, const Memory* memory /*, later const COP2* cop2*/) {
+	if (cpu == NULL || instruction == NULL || memory == NULL /* || cop2 == cop*/) {
+		return MIPS64_STATUS_INVALID_ARGUMENT;
+	}
+	/* TODO
+	* https://wiki.chuang.ac.cn/_media/md00087-2b-mips64bis-afp-05.04.pdf
+	* Page 209, Volume II-A, Load Doubleword to Coprocessor 2
+	* Format: LDC2 rt, offset(base) MIPS32(and MPS64)
+	* Purpose: Load Doubleword to Coprocessor 2
+	* To load a doubleword from memory to a Coprocessor 2 register
+	* Description: CPR[2,rt,0] ← memory[GPR[base] + offset]
+	* The contents of the 64-bit doubleword at the memory location specified by the aligned effective address are fetched
+	* and placed in Coprocessor 2 register rt. The 16-bit signed offset is added to the contents of GPR base to form the
+	* effective address.
+	* Restrictions:
+	* An Address Error exception occurs if EffectiveAddress2..0 ≠ 0 (not doubleword-aligned).
+	* Operation:
+	* vAddr ← sign_extend(offset) + GPR[base]
+	* if vAddr2..0 ≠ 03 then SignalException(AddressError) endif
+	* (pAddr, CCA) ← AddressTranslation (vAddr, DATA, LOAD)
+	* memdoubleword ← LoadMemory(CCA, DOUBLEWORD, pAddr, vAddr, DATA)
+	* CPR[2,rt,0] ← memdoubleword
+	*/
+
+	cpu->gpr[0] = UINT64_C(0);
+	cpu->pc += UINT64_C(4);
+	return MIPS64_STATUS_OK;
+}
+
+static Mips64Status mips64_execute_ldl(Mips64CPU* cpu, const Mips64Decoded* instruction, const Memory* memory /*, later const COP2* cop2*/) {
+	if (cpu == NULL || instruction == NULL || memory == NULL /* || cop2 == cop*/) {
+		return MIPS64_STATUS_INVALID_ARGUMENT;
+	}
+	/* TODO
+	* https://wiki.chuang.ac.cn/_media/md00087-2b-mips64bis-afp-05.04.pdf
+	* Page 210-211, Volume II-A, Load Doubleword Left
+	* Format: LDL rt, offset(base) 
+	* Purpose: Load Doubleword Left 
+	* Description: GPR[rt] <- GPR[rt] MERGE(merge in MIPS64 mean not merge sort, it's mean what need )
+	* Operation:
+	* 	vAddr ← sign_extend(offset) + GPR[base]
+	* 	(pAddr, CCA) ← AddressTranslation (vAddr, DATA, LOAD)
+	* 	pAddr ← pAddrPSIZE-1..3 || (pAddr2..0 xor ReverseEndian3)
+	* 	if BigEndianMem = 0 then
+	* 	pAddr ← pAddrPSIZE-1..3 || 03
+	* 	endif
+	* 	byte ← vAddr2..0 xor BigEndianCPU3
+	* 	memdoubleword ← LoadMemory (CCA, byte, pAddr, vAddr, DATA)
+	* 	GPR[rt] ← memdoublworde7+8*byte..0 || GPR[rt]55–8*byte..0
+	*/
+
+	cpu->gpr[0] = UINT64_C(0);
+	cpu->pc += UINT64_C(4);
+	return MIPS64_STATUS_OK;
+}
+
+static Mips64Status mips64_execute_ldr(Mips64CPU* cpu, const Mips64Decoded* instruction, const Memory* memory /*, later const COP2* cop2*/) {
+	if (cpu == NULL || instruction == NULL || memory == NULL /* || cop2 == cop*/) {
+		return MIPS64_STATUS_INVALID_ARGUMENT;
+	}
+	/* TODO
+	* https://wiki.chuang.ac.cn/_media/md00087-2b-mips64bis-afp-05.04.pdf
+	* Page 210-211, Volume II-A, Load Doubleword Right
+	* Operation: 64-bit processors
+	*	vAddr ← sign_extend(offset) + GPR[base]
+	*	(pAddr, CCA) ← AddressTranslation (vAddr, DATA, LOAD)
+	*	pAddr ← pAddrPSIZE-1..3 || (pAddr2..0 xor ReverseEndian3)
+	*	if BigEndianMem = 1 then
+	*	pAddr ← pAddrPSIZE-1..3 || 03
+	*	endif
+	*	byte ← vAddr2..0 xor BigEndianCPU3
+	*	memdoubleword ← LoadMemory (CCA, byte, pAddr, vAddr, DATA)
+	*	GPR[rt] ← GPR[rt]63..64-8*byte || memdoubleword63..8*byte
+	*/
+
+	cpu->gpr[0] = UINT64_C(0);
+	cpu->pc += UINT64_C(4);
+	return MIPS64_STATUS_OK;
+}
+
+static Mips64Status mips64_execute_lh(Mips64CPU* cpu, const Mips64Decoded* instruction, const Memory* memory) {
+	/* TODO
+		NEED BEEN RELEASE LATER!!!!! WHILE IGNORE THIS!
+	*/
+
+	if (cpu == NULL || instruction == NULL || memory == NULL) {
+		return MIPS64_STATUS_INVALID_ARGUMENT;
+	}
+
+	/* TODO
+		Operation:
+			vAddr ← sign_extend(offset) + GPR[base]
+			if vAddr2..0 ≠ 03 then
+			SignalException(AddressError)
+			endif
+			(pAddr, CCA) ← AddressTranslation (vAddr, DATA, LOAD)
+			memdoubleword ← LoadMemory (CCA, DOUBLEWORD, pAddr, vAddr, DATA)
+			GPR[rt] ← memdoubleword
+	*/
+
+	int64_t address = cpu->gpr[instruction->base + (uint64_t)(int64_t)(int16_t)instruction->offset];
+
+	uint8_t byte;
+	Mips64MemoryStatus memory_status = mips64_memory_read8(memory, address, &byte);
+
+	if (memory_status != MIPS64_MEMORY_OK) {
+		return MIPS64_MEMORY_ERROR;
+	}
+
+	/* TODO
+		vAddr -> is a virtual memory, we are not using it at the moment, been using later;
+		pAddr -> is a PhysicalAddress been release later too
+	*/
+	int64_t value = (uint64_t)(int64_t)(int8_t)byte;
+
+	if (instruction->rt != 0u) {
+		cpu->gpr[instruction->rt] = value;
+	}
+
+	cpu->gpr[0] = UINT64_C(0);
+	cpu->pc += UINT64_C(4);
+	return MIPS64_STATUS_OK;
+}
+
+static Mips64Status mips64_execute_lhu(Mips64CPU* cpu, const Mips64Decoded* instruction, const Memory* memory) {
+	/* TODO
+		NEED BEEN RELEASE LATER!!!!! WHILE IGNORE THIS!
+	*/
+
+	if (cpu == NULL || instruction == NULL || memory == NULL) {
+		return MIPS64_STATUS_INVALID_ARGUMENT;
+	}
+
+	/* TODO
+		Operation:
+			vAddr ← sign_extend(offset) + GPR[base]
+			if vAddr2..0 ≠ 03 then
+			SignalException(AddressError)
+			endif
+			(pAddr, CCA) ← AddressTranslation (vAddr, DATA, LOAD)
+			memdoubleword ← LoadMemory (CCA, DOUBLEWORD, pAddr, vAddr, DATA)
+			GPR[rt] ← memdoubleword
+	*/
+
+	uint64_t address = cpu->gpr[instruction->base + (uint64_t)(int64_t)(uint16_t)instruction->offset];
+
+	uint8_t byte;
+	Mips64MemoryStatus memory_status = mips64_memory_read8(memory, address, &byte);
+
+	if (memory_status != MIPS64_MEMORY_OK) {
+		return MIPS64_MEMORY_ERROR;
+	}
+
+	/* TODO
+		vAddr -> is a virtual memory, we are not using it at the moment, been using later;
+		pAddr -> is a PhysicalAddress been release later too
+	*/
+	uint64_t value = (uint64_t)(int64_t)(uint8_t)byte;
+
+	if (instruction->rt != 0u) {
+		cpu->gpr[instruction->rt] = value;
+	}
+
+	cpu->gpr[0] = UINT64_C(0);
+	cpu->pc += UINT64_C(4);
+	return MIPS64_STATUS_OK;
+}
+
+static Mips64Status mips64_execute_ll(Mips64CPU* cpu, const Mips64Decoded* instruction, const Memory* memory) {
+	/* TODO
+		NEED BEEN RELEASE LATER!!!!! WHILE IGNORE THIS!
+	*/
+
+	if (cpu == NULL || instruction == NULL || memory == NULL) {
+		return MIPS64_STATUS_INVALID_ARGUMENT;
+	}
+
+	/* TODO
+		Operation:
+		vAddr ← sign_extend(offset) + GPR[base]
+		if vAddr1..0 ≠ 02 then
+		SignalException(AddressError)
+		endif
+		(pAddr, CCA) ← AddressTranslation (vAddr, DATA, LOAD)
+		pAddr ← pAddrPSIZE-1..3 || (pAddr2..0 xor (ReverseEndian || 02))
+		memdoubleword ← LoadMemory (CCA, WORD, pAddr, vAddr, DATA)
+		byte ← vAddr2..0 xor (BigEndianCPU || 02)
+		GPR[rt] ← sign_extend(memdoubleword31+8*byte..8*byte)
+		LLbit ← 1
+	*/
+
+	uint64_t address = cpu->gpr[instruction->base + (uint64_t)(int64_t)(uint16_t)instruction->offset];
+
+	uint8_t byte;
+	Mips64MemoryStatus memory_status = mips64_memory_read8(memory, address, &byte);
+
+	if (memory_status != MIPS64_MEMORY_OK) {
+		return MIPS64_MEMORY_ERROR;
+	}
+
+	/* TODO
+		vAddr -> is a virtual memory, we are not using it at the moment, been using later;
+		pAddr -> is a PhysicalAddress been release later too
+	*/
+	uint64_t value = (uint64_t)(int64_t)(uint8_t)byte;
+
+	if (instruction->rt != 0u) {
+		cpu->gpr[instruction->rt] = value;
+	}
+
+	cpu->gpr[0] = UINT64_C(0);
+	cpu->pc += UINT64_C(4);
+	return MIPS64_STATUS_OK;
+}
+
+static Mips64Status mips64_execute_lld(Mips64CPU* cpu, const Mips64Decoded* instruction, const Memory* memory) {
+	/* TODO
+		NEED BEEN RELEASE LATER!!!!! WHILE IGNORE THIS!
+	*/
+
+	if (cpu == NULL || instruction == NULL || memory == NULL) {
+		return MIPS64_STATUS_INVALID_ARGUMENT;
+	}
+
+	/* TODO
+		Operation:
+		vAddr ← sign_extend(offset) + GPR[base]
+		if vAddr2..0 ≠ 03 then
+		SignalException(AddressError)
+		endif
+		(pAddr, CCA) ← AddressTranslation (vAddr, DATA, LOAD)
+		memdoubleword ← LoadMemory (CCA, DOUBLEWORD, pAddr, vAddr, DATA)
+		GPR[rt] ← memdoubleword
+		LLbit ← 1
+	*/
+
+	uint64_t address = cpu->gpr[instruction->base + (uint64_t)(int64_t)(uint16_t)instruction->offset];
+
+	uint8_t byte;
+	Mips64MemoryStatus memory_status = mips64_memory_read8(memory, address, &byte);
+
+	if (memory_status != MIPS64_MEMORY_OK) {
+		return MIPS64_MEMORY_ERROR;
+	}
+
+	/* TODO
+		vAddr -> is a virtual memory, we are not using it at the moment, been using later;
+		pAddr -> is a PhysicalAddress been release later too
+	*/
+	uint64_t value = (uint64_t)(int64_t)(uint8_t)byte;
+
+	if (instruction->rt != 0u) {
+		cpu->gpr[instruction->rt] = value;
+	}
+
+	cpu->gpr[0] = UINT64_C(0);
+	cpu->pc += UINT64_C(4);
+	return MIPS64_STATUS_OK;
+}
+
+static Mips64Status mips64_execute_lui(Mips64CPU* cpu, const Mips64Decoded* instruction) {
+	if (cpu == NULL || instruction == NULL) {
+		return MIPS64_STATUS_INVALID_ARGUMENT;
+	}
+
+	if (instruction->rt != 0u) {
+		cpu->gpr[instruction->rt] = sign_extension(instruction->immediate);
+	}
+
+	cpu->gpr[0] = UINT64_C(0);
+	cpu->pc += UINT64_C(4);
+	return MIPS64_STATUS_OK;
+}
+
+static Mips64Status mips64_execute_lw(Mips64CPU* cpu, const Mips64Decoded* instruction, const Memory* memory) {
+	/* TODO
+		NEED BEEN RELEASE LATER!!!!! WHILE IGNORE THIS!
+	*/
+
+	if (cpu == NULL || instruction == NULL || memory == NULL) {
+		return MIPS64_STATUS_INVALID_ARGUMENT;
+	}
+
+	/* TODO
+		Operation:
+		vAddr ← sign_extend(offset) + GPR[base]
+		if vAddr1..0 ≠ 02 then
+		SignalException(AddressError)
+		endif
+		(pAddr, CCA) ← AddressTranslation (vAddr, DATA, LOAD)
+		pAddr ← pAddrPSIZE-1..3 || (pAddr2..0 xor (ReverseEndian || 02))
+		memdoubleword ← LoadMemory (CCA, WORD, pAddr, vAddr, DATA)
+		byte ← vAddr2..0 xor (BigEndianCPU || 02)
+		GPR[rt] ← sign_extend(memdoubleword31+8*byte..8*byte)
+	*/
+
+	uint64_t address = cpu->gpr[instruction->base + (uint64_t)(int64_t)(uint16_t)instruction->offset];
+
+	uint8_t byte;
+	Mips64MemoryStatus memory_status = mips64_memory_read8(memory, address, &byte);
+
+	if (memory_status != MIPS64_MEMORY_OK) {
+		return MIPS64_MEMORY_ERROR;
+	}
+
+	/* TODO
+		vAddr -> is a virtual memory, we are not using it at the moment, been using later;
+		pAddr -> is a PhysicalAddress been release later too
+	*/
+	int64_t value = (uint64_t)(int64_t)(int8_t)byte;
+
+	if (instruction->rt != 0u) {
+		cpu->gpr[instruction->rt] = value;
+	}
+
+	cpu->gpr[0] = INT64_C(0);
+	cpu->pc += INT64_C(4);
+	return MIPS64_STATUS_OK;
+}
+
+static Mips64Status mips64_execute_lwl(Mips64CPU* cpu, const Mips64Decoded* instruction, const Memory* memory) {
+	/* TODO
+		NEED BEEN RELEASE LATER!!!!! WHILE IGNORE THIS!
+	*/
+
+	if (cpu == NULL || instruction == NULL || memory == NULL) {
+		return MIPS64_STATUS_INVALID_ARGUMENT;
+	}
+
+	/* TODO
+		Operation:
+		vAddr ← sign_extend(offset) + GPR[base]
+		(pAddr, CCA) ← AddressTranslation (vAddr, DATA, LOAD)
+		pAddr ← pAddrPSIZE-1..3 || (pAddr2..0 xor ReverseEndian3)
+		if BigEndianMem = 0 then
+		pAddr ← pAddrPSIZE-1..3 || 03
+		endif
+		byte ← 0 || (vAddr1..0 xor BigEndianCPU2)
+		word ← vAddr2 xor BigEndianCPU
+		memdoubleword ← LoadMemory (CCA, byte, pAddr, vAddr, DATA)
+		temp ← memdoubleword31+32*word-8*byte..32*word || GPR[rt]23-8*byte..0
+		GPR[rt] ← (temp31)32 || temp
+	*/
+
+	uint64_t address = cpu->gpr[instruction->base + (uint64_t)(int64_t)(uint16_t)instruction->offset];
+
+	uint8_t byte;
+	Mips64MemoryStatus memory_status = mips64_memory_read8(memory, address, &byte);
+
+	if (memory_status != MIPS64_MEMORY_OK) {
+		return MIPS64_MEMORY_ERROR;
+	}
+
+	/* TODO
+		vAddr -> is a virtual memory, we are not using it at the moment, been using later;
+		pAddr -> is a PhysicalAddress been release later too
+	*/
+	uint64_t value = (uint64_t)(int64_t)(uint8_t)byte;
+
+	if (instruction->rt != 0u) {
+		cpu->gpr[instruction->rt] = value;
+	}
+
+	cpu->gpr[0] = UINT64_C(0);
+	cpu->pc += UINT64_C(4);
+	return MIPS64_STATUS_OK;
+}
+
+static Mips64Status mips64_execute_lwr(Mips64CPU* cpu, const Mips64Decoded* instruction, const Memory* memory) {
+	if (cpu == NULL || instruction == NULL || memory == NULL) {
+		return MIPS64_STATUS_INVALID_ARGUMENT;
+	}
+	/* TODO
+	* GPR[rt] <- GPR[rt] MERGE memory[GPR[base] + offset] - where MERGE is not the merge sort
+	* MERGE - is to fill left part of 64 - bits registers. Later need make that
+		Operation:
+		vAddr ← sign_extend(offset) + GPR[base]
+		(pAddr, CCA) ← AddressTranslation (vAddr, DATA, LOAD)
+		pAddr ← pAddrPSIZE-1..3 || (pAddr2..0 xor ReverseEndian3)
+		if BigEndianMem = 0 then
+		pAddr ← pAddrPSIZE-1..3 || 03
+		endif
+		byte ← vAddr1..0 xor BigEndianCPU2
+		word ← vAddr2 xor BigEndianCPU
+		memdoubleword ← LoadMemory (CCA, byte, pAddr, vAddr, DATA)
+		temp ← GPR[rt]31..32-8*byte || memdoubleword31+32*word..32*word+8*byte
+		if byte = 4 then
+		utemp ← (temp31)32 /* loaded bit 31, must sign extend 
+		else // one of the following two behaviors: 
+			utemp ← GPR[rt]63..32	// leave what was there alone 
+			utemp ←(GPR[rt]31)32	// sign-extend bit 31 
+		endif
+		GPR[rt] ← utemp || temp
+	*/
+
+	cpu->gpr[0] = UINT64_C(0);
+	cpu->pc += UINT64_C(4);
+	return MIPS64_STATUS_OK;
+}
+
+static Mips64Status mips64_execute_lwu(Mips64CPU* cpu, const Mips64Decoded* instruction, const Memory* memory) {
+	/* TODO
+		NEED BEEN RELEASE LATER!!!!! WHILE IGNORE THIS!
+	*/
+
+	if (cpu == NULL || instruction == NULL || memory == NULL) {
+		return MIPS64_STATUS_INVALID_ARGUMENT;
+	}
+
+	/* TODO
+		Format: LWU rt, offset(base) 
+		Description: GPR[rt] ← memory[GPR[base] + offset]
+		Operation:
+		vAddr ← sign_extend(offset) + GPR[base]
+		if vAddr1..0 ≠ 02 then
+		SignalException(AddressError)
+		endif
+		(pAddr, CCA) ← AddressTranslation (vAddr, DATA, LOAD)
+		pAddr ← pAddrPSIZE-1..3 || (pAddr2..0 xor (ReverseEndian || 02))
+		memdoubleword ← LoadMemory (CCA, WORD, pAddr, vAddr, DATA)
+		byte ← vAddr2..0 xor (BigEndianCPU || 02)
+		GPR[rt] ← 032 || memdoubleword31+8*byte..8*byte
+	*/
+
+	uint64_t address = cpu->gpr[instruction->base + (uint64_t)(int64_t)(uint16_t)instruction->offset];
+
+	uint8_t byte;
+	Mips64MemoryStatus memory_status = mips64_memory_read8(memory, address, &byte);
+
+	if (memory_status != MIPS64_MEMORY_OK) {
+		return MIPS64_MEMORY_ERROR;
+	}
+
+	/* TODO
+		vAddr -> is a virtual memory, we are not using it at the moment, been using later;
+		pAddr -> is a PhysicalAddress been release later too
+	*/
+	uint64_t value = (uint64_t)(int64_t)(uint8_t)byte;
+
+	if (instruction->rt != 0u) {
+		cpu->gpr[instruction->rt] = value;
+	}
+
+	cpu->gpr[0] = UINT64_C(0);
+	cpu->pc += UINT64_C(4);
+	return MIPS64_STATUS_OK;
 }
 
 // =================================================================FUNCT==============================
@@ -1282,6 +1875,25 @@ static Mips64Status mips64_execute_jr_hb(Mips64CPU* cpu, const Mips64Decoded* in
 
 	cpu->gpr[0] = UINT64_C(0);
 	cpu->pc += UINT64_C(4);
+	return MIPS64_STATUS_OK;
+}
+
+static Mips64Status mips64_execute_mfhi(Mips64CPU* cpu, const Mips64Decoded* instruction) {
+	if (cpu == NULL || instruction == NULL) {
+		return MIPS64_STATUS_INVALID_ARGUMENT;
+	}
+
+	if (!instruction->rd) {
+		UNPREDICTABLE;
+	}
+
+	if (instruction->rd != 0) {
+		cpu->gpr[instruction->rd] = cpu->hi;
+	}
+
+	cpu->gpr[0] = UINT64_C(0);
+	cpu->pc += UINT64_C(4);
+
 	return MIPS64_STATUS_OK;
 }
 
