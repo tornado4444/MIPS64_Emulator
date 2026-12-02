@@ -4,6 +4,9 @@
 
 #include "mips64/execute.h"
 
+
+//////// TODO SPECIAL2, SPECIAL3 LATER!!!!
+
 static uint64_t sign_extension(uint16_t value)
 {
 	return (uint64_t)(int64_t)(int16_t)value;
@@ -1893,6 +1896,232 @@ static Mips64Status mips64_execute_mfhi(Mips64CPU* cpu, const Mips64Decoded* ins
 
 	cpu->gpr[0] = UINT64_C(0);
 	cpu->pc += UINT64_C(4);
+
+	return MIPS64_STATUS_OK;
+}
+
+static Mips64Status mips64_execute_mflo(Mips64CPU* cpu, const Mips64Decoded* instruction) {
+	if (cpu == NULL || instruction == NULL) {
+		return MIPS64_STATUS_INVALID_ARGUMENT;
+	}
+
+	if (!instruction->rd) {
+		UNPREDICTABLE;
+	}
+
+	if (instruction->rd != 0) {
+		cpu->gpr[instruction->rd] = cpu->lo;
+	}
+
+	cpu->gpr[0] = UINT64_C(0);
+	cpu->pc += UINT64_C(4);
+
+	return MIPS64_STATUS_OK;
+}
+
+static Mips64Status mips64_execute_mflo(Mips64CPU* cpu, const Mips64Decoded* instruction) {
+	if (cpu == NULL || instruction == NULL) {
+		return MIPS64_STATUS_INVALID_ARGUMENT;
+	}
+
+	/* TODO
+		LATER NEED BEEN RELEASE for the FPU
+		Format: MOVF rd, rs, cc
+		Description: if FPConditionCode(cc) = 0 then GPR[rd] ← GPR[rs]
+		If the floating point condition code specified by CC is zero, then the contents of GPR rs are placed into GPR rd.
+		Restrictions:
+		Operation:
+		if FPConditionCode(cc) = 0 then
+			GPR[rd] ← GPR[rs]
+		endif
+	*/
+
+	cpu->gpr[0] = UINT64_C(0);
+	cpu->pc += UINT64_C(4);
+
+	return MIPS64_STATUS_OK;
+}
+
+static Mips64Status mips64_execute_movn(Mips64CPU* cpu, const Mips64Decoded* instruction) {
+	if (cpu == NULL || instruction == NULL) {
+		return MIPS64_STATUS_INVALID_ARGUMENT;
+	}
+
+	if (cpu->gpr[instruction->rt] != 0u) {
+		cpu->gpr[instruction->rt] = cpu->gpr[instruction->rs];
+	}
+
+	cpu->gpr[0] = UINT64_C(0);
+	cpu->pc += UINT64_C(4);
+
+	return MIPS64_STATUS_OK;
+}
+
+static Mips64Status mips64_execute_mflo(Mips64CPU* cpu, const Mips64Decoded* instruction) {
+	if (cpu == NULL || instruction == NULL) {
+		return MIPS64_STATUS_INVALID_ARGUMENT;
+	}
+
+	/* TODO
+		LATER NEED BEEN RELEASE for the FPU
+		Format: MOVF rd, rs, cc
+		Description: if FPConditionCode(cc) = 0 then GPR[rd] ← GPR[rs]
+		If the floating point condition code specified by CC is zero, then the contents of GPR rs are placed into GPR rd.
+		Restrictions:
+		Operation:
+		if FPConditionCode(cc) = 0 then
+			GPR[rd] ← GPR[rs]
+		endif
+	*/
+
+	cpu->gpr[0] = UINT64_C(0);
+	cpu->pc += UINT64_C(4);
+
+	return MIPS64_STATUS_OK;
+}
+
+static Mips64Status mips64_execute_movn(Mips64CPU* cpu, const Mips64Decoded* instruction) {
+	if (cpu == NULL || instruction == NULL) {
+		return MIPS64_STATUS_INVALID_ARGUMENT;
+	}
+
+	if (cpu->gpr[instruction->rt] != 0u) {
+		cpu->gpr[instruction->rt] = cpu->gpr[instruction->rs];
+	}
+
+	cpu->gpr[0] = UINT64_C(0);
+	cpu->pc += UINT64_C(4);
+
+	return MIPS64_STATUS_OK;
+}
+
+static Mips64Status mips64_execute_movt(Mips64CPU* cpu, const Mips64Decoded* instruction) {
+	if (cpu == NULL || instruction == NULL) {
+		return MIPS64_STATUS_INVALID_ARGUMENT;
+	}
+
+	/* TODO
+		LATER NEED BEEN RELEASE for the FPU
+		Format: MOVT rd, rs, cc
+		Description: if FPConditionCode(cc) = 1 then GPR[rd] ← GPR[rs]
+		Restrictions:
+		Operation:
+		if FPConditionCode(cc) = 1 then
+		GPR[rd] ← GPR[rs]
+		endif
+	*/
+
+	cpu->gpr[0] = UINT64_C(0);
+	cpu->pc += UINT64_C(4);
+
+	return MIPS64_STATUS_OK;
+}
+
+static Mips64Status mips64_execute_movz(Mips64CPU* cpu, const Mips64Decoded* instruction) {
+	if (cpu == NULL || instruction == NULL) {
+		return MIPS64_STATUS_INVALID_ARGUMENT;
+	}
+
+	if (cpu->gpr[instruction->rt] != 0) {
+		MIPS64_STATUS_INTERNAL_ERROR;
+	}
+
+	if (cpu->gpr[instruction->rt] == 0) {
+		cpu->gpr[instruction->rd] = cpu->gpr[instruction->rs];
+	}
+
+	cpu->gpr[0] = UINT64_C(0);
+	cpu->pc += UINT64_C(4);
+
+	return MIPS64_STATUS_OK;
+}
+
+static Mips64Status mips64_execute_mthi(Mips64CPU* cpu, const Mips64Decoded* instruction) {
+	if (cpu == NULL || instruction == NULL) {
+		return MIPS64_STATUS_INVALID_ARGUMENT;
+	}
+
+	if (cpu->hi != 0u) {
+		cpu->hi = cpu->gpr[instruction->rs];
+	}
+
+	cpu->gpr[0] = UINT64_C(0);
+	cpu->pc += UINT64_C(4);
+
+	return MIPS64_STATUS_OK;
+}
+
+static Mips64Status mips64_execute_mtlo(Mips64CPU* cpu, const Mips64Decoded* instruction) {
+	if (cpu == NULL || instruction == NULL) {
+		return MIPS64_STATUS_INVALID_ARGUMENT;
+	}
+
+	if (cpu->lo != 0u) {
+		cpu->lo = cpu->gpr[instruction->rs];
+	}
+
+	cpu->gpr[0] = UINT64_C(0);
+	cpu->pc += UINT64_C(4);
+
+	return MIPS64_STATUS_OK;
+
+	return MIPS64_STATUS_OK;
+}
+
+static Mips64Status mips64_execute_mul(Mips64CPU* cpu, const Mips64Decoded* instruction) {
+	if (cpu == NULL || instruction == NULL) {
+		return MIPS64_STATUS_INVALID_ARGUMENT;
+	}
+
+	int32_t v1 = (uint64_t)(int64_t)(uint32_t)cpu->gpr[instruction->rs];
+	int32_t v2 = (uint64_t)(int64_t)(uint32_t)cpu->gpr[instruction->rt];
+
+	if (NotWordValue(cpu->gpr[instruction->rs]) || NotWordValue(cpu->gpr[instruction->rt])) {
+		UNPREDICTABLE;
+	}
+
+	uint64_t temp = v1 * v2;
+
+	if (instruction->rd != 0) {
+		cpu->gpr[instruction->rd] = sign_extension(temp);
+	}
+
+	if (cpu->hi) {
+		UNPREDICTABLE;
+	}
+	else if (cpu->lo) {
+		UNPREDICTABLE;
+	}
+
+	cpu->gpr[0] = UINT64_C(0);
+	cpu->pc += UINT64_C(4);
+
+	return MIPS64_STATUS_OK;
+}
+
+static Mips64Status mips64_execute_mult(Mips64CPU* cpu, const Mips64Decoded* instruction) {
+	if (cpu == NULL || instruction == NULL) {
+		return MIPS64_STATUS_INVALID_ARGUMENT;
+	}
+
+	uint32_t v1 = (uint32_t)cpu->gpr[instruction->rs];
+	uint32_t v2 = (uint32_t)cpu->gpr[instruction->rt];
+
+	if (NotWordValue(cpu->gpr[instruction->rs]) || NotWordValue(cpu->gpr[instruction->rt])) {
+		UNPREDICTABLE;
+	}
+
+	uint32_t prod;
+
+	if (prod != 0) {
+		prod = v1 * v2;
+	}
+
+	cpu->lo = sign_extension(prod);
+	cpu->hi = (uint64_t)sign_extension(prod);
+
+	cpu->gpr[0] = INT64_C(0);
+	cpu->pc += INT64_C(4);
 
 	return MIPS64_STATUS_OK;
 }
