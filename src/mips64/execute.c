@@ -4,7 +4,6 @@
 
 #include "mips64/execute.h"
 
-
 //////// TODO SPECIAL2, SPECIAL3 LATER!!!!
 
 static uint64_t sign_extension(uint16_t value)
@@ -2073,8 +2072,8 @@ static Mips64Status mips64_execute_mul(Mips64CPU* cpu, const Mips64Decoded* inst
 		return MIPS64_STATUS_INVALID_ARGUMENT;
 	}
 
-	int32_t v1 = (uint64_t)(int64_t)(uint32_t)cpu->gpr[instruction->rs];
-	int32_t v2 = (uint64_t)(int64_t)(uint32_t)cpu->gpr[instruction->rt];
+	uint32_t v1 = (uint32_t)cpu->gpr[instruction->rs];
+	uint32_t v2 = (uint32_t)cpu->gpr[instruction->rt];
 
 	if (NotWordValue(cpu->gpr[instruction->rs]) || NotWordValue(cpu->gpr[instruction->rt])) {
 		UNPREDICTABLE;
@@ -2104,27 +2103,125 @@ static Mips64Status mips64_execute_mult(Mips64CPU* cpu, const Mips64Decoded* ins
 		return MIPS64_STATUS_INVALID_ARGUMENT;
 	}
 
-	uint32_t v1 = (uint32_t)cpu->gpr[instruction->rs];
-	uint32_t v2 = (uint32_t)cpu->gpr[instruction->rt];
+	uint32_t v1 = (uint64_t)(int64_t)(uint32_t)(int32_t)cpu->gpr[instruction->rs];
+	uint32_t v2 = (uint64_t)(int64_t)(uint32_t)(int32_t)cpu->gpr[instruction->rt];
 
 	if (NotWordValue(cpu->gpr[instruction->rs]) || NotWordValue(cpu->gpr[instruction->rt])) {
 		UNPREDICTABLE;
 	}
 
-	uint32_t prod;
+	int64_t prod = (uint64_t)(int64_t)cpu->hi & (uint64_t)(int64_t)cpu->lo;
 
 	if (prod != 0) {
 		prod = v1 * v2;
 	}
 
-	cpu->lo = sign_extension(prod);
-	cpu->hi = (uint64_t)sign_extension(prod);
+	cpu->lo = (int32_t)sign_extension(prod);
+	cpu->hi = sign_extension(prod);
 
 	cpu->gpr[0] = INT64_C(0);
 	cpu->pc += INT64_C(4);
 
 	return MIPS64_STATUS_OK;
 }
+
+static Mips64Status mips64_execute_multu(Mips64CPU* cpu, const Mips64Decoded* instruction) {
+	if (cpu == NULL || instruction == NULL) {
+		return MIPS64_STATUS_INVALID_ARGUMENT;
+	}
+
+	uint32_t v1 = (uint64_t)(int64_t)(uint32_t)cpu->gpr[instruction->rs];
+	uint32_t v2 = (uint64_t)(int64_t)(uint32_t)cpu->gpr[instruction->rt];
+
+	if (NotWordValue(cpu->gpr[instruction->rs]) || NotWordValue(cpu->gpr[instruction->rt])) {
+		UNPREDICTABLE;
+	}
+
+	uint64_t prod = cpu->hi & cpu->lo;
+
+	if (prod != 0) {
+		prod = v1 * v2;
+	}
+
+	cpu->lo = (uint32_t)sign_extension(prod);
+	cpu->hi = sign_extension(prod);
+
+	cpu->gpr[0] = UINT64_C(0);
+	cpu->pc += UINT64_C(4);
+
+	return MIPS64_STATUS_OK;
+}
+
+static Mips64Status mips64_execute_nor(Mips64CPU* cpu, const Mips64Decoded* instruction) {
+	if (cpu == NULL || instruction == NULL) {
+		return MIPS64_STATUS_INVALID_ARGUMENT;
+	}
+
+	if (instruction->rd != 0u) {
+		cpu->gpr[instruction->rd] = ~(cpu->gpr[instruction->rs] | cpu->gpr[instruction->rt]);
+	}
+
+	cpu->gpr[0] = UINT64_C(0);
+	cpu->pc += UINT64_C(4);
+
+	return MIPS64_STATUS_OK;
+}
+
+static Mips64Status mips64_execute_or(Mips64CPU* cpu, const Mips64Decoded* instruction) {
+	if (cpu == NULL || instruction == NULL) {
+		return MIPS64_STATUS_INVALID_ARGUMENT;
+	}
+
+	if (instruction->rd != 0u) {
+		cpu->gpr[instruction->rd] = cpu->gpr[instruction->rs] | cpu->gpr[instruction->rt];
+	}
+
+	cpu->gpr[0] = UINT64_C(0);
+	cpu->pc += UINT64_C(4);
+
+	return MIPS64_STATUS_OK;
+}
+
+static Mips64Status mips64_execute_ori(Mips64CPU* cpu, const Mips64Decoded* instruction) {
+	if (cpu == NULL || instruction == NULL) {
+		return MIPS64_STATUS_INVALID_ARGUMENT;
+	}
+
+	if (instruction->rd != 0u) {
+		cpu->gpr[instruction->rd] = cpu->gpr[instruction->rs] | zero_extend(instruction->immediate);
+	}
+
+	cpu->gpr[0] = UINT64_C(0);
+	cpu->pc += UINT64_C(4);
+
+	return MIPS64_STATUS_OK;
+}
+
+// TODO PAUSE
+static Mips64Status mips64_execute_pause(Mips64CPU* cpu, const Mips64Decoded* instruction) {
+	if (cpu == NULL || instruction == NULL) {
+		return MIPS64_STATUS_INVALID_ARGUMENT;
+	}
+	
+	/* TODO
+		Format: PAUSE
+		Restrictions:
+		The operation of the processor is UNPREDICTABLE if a PAUSE instruction is placed in the delay slot of a branch
+		or a jump.
+		Operation:
+		if LLBit ≠ 0 then
+		EPC ← PC + 4 /* Resume at the following instruction 
+		DescheduleInstructionStream()
+		endif
+	*/
+
+	cpu->gpr[0] = UINT64_C(0);
+	cpu->pc += UINT64_C(4);
+
+	return MIPS64_STATUS_OK;
+}
+
+
 
 Mips64Status mips64_cpu_execute(Mips64CPU* cpu, const Mips64Decoded* raw_instruction) {
 	if (cpu == NULL || raw_instruction == NULL) {
