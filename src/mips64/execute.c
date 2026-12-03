@@ -11,6 +11,10 @@ static uint64_t sign_extension(uint16_t value)
 	return (uint64_t)(int64_t)(int16_t)value;
 }
 
+static uint64_t sign_extend32(uint32_t value) {
+	return (uint64_t)(int64_t)(int32_t)value;
+}
+
 static uint64_t zero_extend(uint16_t zero_extend_value) {
 	return (uint64_t)zero_extend_value;
 }
@@ -60,6 +64,22 @@ static Mips64Status mips64_execute_nop(Mips64CPU* cpu, const Mips64Decoded* inst
 	return MIPS64_STATUS_OK;
 } 
 
+// TODO THIS LATER
+//static unsigned mips64_architecture_revision(
+//	const Mips64Emulator* emulator)
+//{
+//	return (unsigned)emulator->config.isa_release;
+//}
+
+static uint32_t rotate_right32(uint32_t value, uint32_t shift) {
+	shift &= 0x1FU;
+
+	if (shift == 0u) {
+		return value;
+	}
+
+	return (value >> shift) | (value << (32u - shift));
+}
 
 // =================================================================OPCODE==============================
 static Mips64Status mips64_execute_addi(Mips64CPU* cpu, const Mips64Decoded* instruction) {
@@ -1114,6 +1134,25 @@ static Mips64Status mips64_execute_lwu(Mips64CPU* cpu, const Mips64Decoded* inst
 	return MIPS64_STATUS_OK;
 }
 
+static Mips64Status mips64_execute_pref(Mips64CPU* cpu, const Mips64Decoded* instruction) {
+	
+	if (cpu == NULL || instruction == NULL) {
+		return MIPS64_STATUS_INVALID_ARGUMENT;
+	}
+
+	/* TODO
+	* Description: prefetch_memory(GPR[base] + offset)
+	* Operation:
+		vAddr ← GPR[base] + sign_extend(offset)
+		(pAddr, CCA) ← AddressTranslation(vAddr, DATA, LOAD)
+		Prefetch(CCA, pAddr, vAddr, DATA, hint)
+	*/
+
+	cpu->gpr[0] = UINT64_C(0);
+	cpu->pc += UINT64_C(4);
+	return MIPS64_STATUS_OK;
+}
+
 // =================================================================FUNCT==============================
 static Mips64Status mips64_execute_add(Mips64CPU* cpu, const Mips64Decoded* instruction) {
 	if (cpu == NULL || instruction == NULL) {
@@ -2063,8 +2102,6 @@ static Mips64Status mips64_execute_mtlo(Mips64CPU* cpu, const Mips64Decoded* ins
 	cpu->pc += UINT64_C(4);
 
 	return MIPS64_STATUS_OK;
-
-	return MIPS64_STATUS_OK;
 }
 
 static Mips64Status mips64_execute_mul(Mips64CPU* cpu, const Mips64Decoded* instruction) {
@@ -2204,16 +2241,56 @@ static Mips64Status mips64_execute_pause(Mips64CPU* cpu, const Mips64Decoded* in
 	}
 	
 	/* TODO
-		Format: PAUSE
-		Restrictions:
-		The operation of the processor is UNPREDICTABLE if a PAUSE instruction is placed in the delay slot of a branch
-		or a jump.
-		Operation:
-		if LLBit ≠ 0 then
-		EPC ← PC + 4 /* Resume at the following instruction 
-		DescheduleInstructionStream()
-		endif
+		ArchitectureRevision() < 2) and (Config3SM = 0) in if-statement
 	*/
+
+	cpu->gpr[0] = UINT64_C(0);
+	cpu->pc += UINT64_C(4);
+
+	return MIPS64_STATUS_OK;
+}
+
+static Mips64Status mips64_execute_rotr(Mips64CPU* cpu, const Mips64Decoded* instruction) {
+	if(cpu == NULL || instruction == NULL) {
+		return MIPS64_STATUS_INVALID_ARGUMENT;
+	}
+
+	if (NotWordValue(cpu->gpr[instruction->rt])) {
+		UNPREDICTABLE;
+	}
+
+	uint32_t s = instruction->shamt;
+	uint32_t value = (uint32_t)cpu->gpr[instruction->rt];
+
+	uint64_t temp = rotate_right32(value, s);
+
+	if (instruction->rd != 0u) {
+		cpu->gpr[instruction->rd] = sign_extend32(temp);
+	}
+
+	cpu->gpr[0] = UINT64_C(0);
+	cpu->pc += UINT64_C(4);
+
+	return MIPS64_STATUS_OK;
+}
+
+static Mips64Status mips64_execute_rotrv(Mips64CPU* cpu, const Mips64Decoded* instruction) {
+	if (cpu == NULL || instruction == NULL) {
+		return MIPS64_STATUS_INVALID_ARGUMENT;
+	}
+
+	uint32_t v1 = cpu->gpr[instruction->rt];
+	uint32_t s = instruction->shamt;
+
+	uint64_t temp = arithmetic_shift_right32(v1, s);
+
+	if (NotWordValue(cpu->gpr[instruction->rt]) == 0) {
+		UNPREDICTABLE;
+	}
+
+	if (instruction->rd != 0u) {
+		cpu->gpr[instruction->rd] = sign_extend32(temp);
+	}
 
 	cpu->gpr[0] = UINT64_C(0);
 	cpu->pc += UINT64_C(4);

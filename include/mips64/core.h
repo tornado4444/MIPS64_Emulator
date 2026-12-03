@@ -42,6 +42,17 @@ typedef enum Mips64Status {
 	MIPS64_STATUS_BREAKPOINT
 } Mips64Status;
 
+/* TODO
+	WHEN BEEN ELSE RELEASES
+*/
+//typedef enum MIPS64Releases {
+//	MIPS64_ISA_RELEASE_1 = 1,
+//	MIPS64_ISA_RELEASE_2 = 2,
+//	MIPS64_ISA_RELEASE_3 = 3,
+//	MIPS64_ISA_RELEASE_5 = 5,
+//	MIPS64_ISA_RELEASE_6 = 6
+//} MIPS64Releases;
+
 typedef enum Mips64Endian {
 	MIPS64_ENDIAN_LITTLE = 0,
 	MIPS64_ENDIAN_BIG = 1
