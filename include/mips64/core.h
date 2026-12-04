@@ -79,6 +79,8 @@ typedef enum Mips64StopReason {
 } Mips64StopReason;
 
 typedef struct Mips64Config {
+	/*Mips64Releases isa_release;*/
+
 	size_t memory_size;
 	uint64_t reset_pc;
 
