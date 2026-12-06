@@ -158,6 +158,77 @@ typedef enum Mips64Function {
 	MIPS64_FUNCT_DSRA32		= 0x3F
 } Mips64Function;
 
+typedef enum Mips64Sync {
+	/*
+	-------------------------------------------------------------------------------------------------------------------------------------
+	|			|			|	Older instructions	|	Younger							|							|					|
+	|			|			|	which must reach	|	instructions					|	Older instructions		|					|
+	|			|			|	the load/store		|	which must reach				|	which must be			|					|
+	|			|			|	ordering point		|	the load/store					|	globally performed when	|					|
+	|	Code	|	Name	|	before the SYNC		|	ordering point					|	the SYNC				|					|
+	|			|			|	instruction			|	only after the SYNC instruction	|	instruction				|					|
+	|			|			|	completes.			|	completes.						|	completes				|	Compliance		|
+	-------------------------------------------------------------------------------------------------------------------------------------
+	|			|			|	Loads, Stores		|			Loads, Stores 			|							|					|
+	|			|			|	Loads, Stores		|			Loads, Stores 			|	Loads, Stores			|					|
+	|			|	SYNC	|	Loads, Stores		|			Loads, Stores 			|	Loads, Stores			|					|
+	|			|	or		|	Loads, Stores		|			Loads, Stores 			|	Loads, Stores			|					|
+	|	0x0		|	SYNC 0	|	Loads, Stores		|			Loads, Stores 			|	Loads, Stores			|					|
+	|			|			|	Loads, Stores		|			Loads, Stores 			|	Loads, Stores			|					|
+	|			|			|	Loads, Stores		|			Loads, Stores 			|	Loads, Stores			|	Required		|
+	-------------------------------------------------------------------------------------------------------------------------------------
+	*/
+	SYNC_FULL, // SYNC || SYNC0 - Required 
+	/*
+	-------------------------------------------------------------------------------------------------------------------------------------
+	|			|			|	Older instructions	|	Younger							|							|					|
+	|			|			|	which must reach	|	instructions					|	Older instructions		|					|
+	|			|			|	the load/store		|	which must reach				|	which must be			|					|
+	|			|			|	ordering point		|	the load/store					|	globally performed when	|					|
+	|	Code	|	Name	|	before the SYNC		|	ordering point					|	the SYNC				|					|
+	|			|			|	instruction			|	only after the SYNC instruction	|	instruction				|					|
+	|			|			|	completes.			|	completes.						|	completes				|	Compliance		|
+	-------------------------------------------------------------------------------------------------------------------------------------
+	|			|			|		Stores			|			Stores 					|							|					|
+	|			|			|		Stores			|			Stores 					|							|					|
+	|			|	SYNC_WMB|		Stores			|			Stores 					|							|					|
+	|			|	or		|		Stores			|			Stores 					|							|					|
+	|	0x4		|	SYNC 4	|		Stores			|			Stores 					|							|					|
+	|			|			|		Stores			|			Stores 					|							|					|
+	|			|			|		Stores			|			Stores 					|							|	Optional		|
+	-------------------------------------------------------------------------------------------------------------------------------------
+	*/
+	SYNC_WMB,  // SYNC_WMB || SYNC4 - Optional
+	/*
+	-------------------------------------------------------------------------------------------------------------------------------------
+	|			|			|	Older instructions	|	Younger							|							|					|
+	|			|			|	which must reach	|	instructions					|	Older instructions		|					|
+	|			|			|	the load/store		|	which must reach				|	which must be			|					|
+	|			|			|	ordering point		|	the load/store					|	globally performed when	|					|
+	|	Code	|	Name	|	before the SYNC		|	ordering point					|	the SYNC				|					|
+	|			|			|	instruction			|	only after the SYNC instruction	|	instruction				|					|
+	|			|			|	completes.			|	completes.						|	completes				|	Compliance		|
+	-------------------------------------------------------------------------------------------------------------------------------------
+	|			|			|		Loads, Stores	|			Loads, Stores			|							|					|
+	|			|			|		Loads, Stores	|			Loads, Stores			|							|					|
+	|			|	SYNC_MB |		Loads, Stores	|			Loads, Stores			|							|					|
+	|			|	or		|		Loads, Stores	|			Loads, Stores			|							|					|
+	|	0x10	|	SYNC 16	|		Loads, Stores	|			Loads, Stores			|							|					|
+	|			|			|		Loads, Stores	|			Loads, Stores			|							|					|
+	|			|			|		Loads, Stores	|			Loads, Stores			|							|	Optional		|
+	-------------------------------------------------------------------------------------------------------------------------------------
+	*/
+	SYNC_MB, 
+	SYNC_ACQUIRE, 
+	SYNC_RELEASE,  
+	SYNC_RMB, 
+	// TODO LATER BEEN Implementation-Specific and Vendor Specific Sync Types
+	/* TODO
+		0x14 - 0x1F; RESERVED
+		Reserved for MIPS Technologies for future extension of the architecture.
+	*/
+} Mips64Sync;
+
 // RELEASE DECODE INSTRUCTION
 void mips64_decode_instruction(uint32_t raw, Mips64Decoded* out_instruction);
 

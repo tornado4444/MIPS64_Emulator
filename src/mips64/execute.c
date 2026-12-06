@@ -6,6 +6,8 @@
 
 //////// TODO SPECIAL2, SPECIAL3 LATER!!!!
 
+// TODO WARNING!!!!! THIS FILE WILL BE REWRITE ON C++ IN FUTURE
+
 static uint64_t sign_extension(uint16_t value)
 {
 	return (uint64_t)(int64_t)(int16_t)value;
@@ -55,6 +57,64 @@ static uint64_t arithmetic_shift_right64(uint64_t value, uint32_t shift) {
 	return result;
 }
 
+// TODO THIS LATER
+//static unsigned mips64_architecture_revision(
+//	const Mips64Emulator* emulator)
+//{
+//	return (unsigned)emulator->config.isa_release;
+//}
+
+static uint32_t rotate_right32(uint32_t value, uint32_t shift) {
+	shift &= 0x1FU;
+
+	if (shift == 0u) {
+		return value;
+	}
+
+	return (value >> shift) | (value << (32u - shift));
+}
+
+static Mips64Status SyncOperation(uint8_t stype) {
+	switch (stype) {
+	case SYNC_FULL:
+		break;
+	case SYNC_WMB:
+		break;
+	case SYNC_ACQUIRE:
+		break;
+	case SYNC_RMB:
+		break;
+	default:
+		printf("Cannot to find SYNC instruction");
+		return MIPS64_STATUS_INTERNAL_ERROR;
+	}
+
+	return MIPS64_STATUS_OK;
+}
+/* TODO
+	Even if the logic is not correct (at the moment, it requires a guest MIPS CPU, not Windows/Linux), but for the implementation of COP0 in the future, I will most likely have to use it. For now, I will leave it, despite the fact that I will rewrite it in C++
+*/
+
+//static Mips64Status SignalException(uint8_t stype) {
+//#if defined _WIN32
+//	__try {
+//
+//	}
+//	__finally {
+//
+//	}
+//#elif defined (__GNUC__) || defined(__clang__)
+//	__try {
+//		long addr = 0x0L;
+//		*(int*)addr = 0;
+//	}
+//	__catch{
+//		printf("ERROR\n");
+//	}
+//#endif
+//	return MIPS64_STATUS_OK;
+//}
+
 static Mips64Status mips64_execute_nop(Mips64CPU* cpu, const Mips64Decoded* instruction) { //  0x000000
 	if (cpu == NULL || instruction == NULL) {
 		return MIPS64_STATUS_INVALID_ARGUMENT;
@@ -80,22 +140,6 @@ static Mips64Status mips64_execute_ssnop(Mips64CPU* cpu, const Mips64Decoded* in
 	return MIPS64_STATUS_OK;
 }
 
-// TODO THIS LATER
-//static unsigned mips64_architecture_revision(
-//	const Mips64Emulator* emulator)
-//{
-//	return (unsigned)emulator->config.isa_release;
-//}
-
-static uint32_t rotate_right32(uint32_t value, uint32_t shift) {
-	shift &= 0x1FU;
-
-	if (shift == 0u) {
-		return value;
-	}
-
-	return (value >> shift) | (value << (32u - shift));
-}
 
 // =================================================================OPCODE==============================
 static Mips64Status mips64_execute_addi(Mips64CPU* cpu, const Mips64Decoded* instruction) {
@@ -1514,6 +1558,203 @@ static Mips64Status mips64_execute_sltiu(Mips64CPU* cpu, const Mips64Decoded* in
 	return MIPS64_STATUS_OK;
 }
 
+static Mips64Status mips64_execute_sw(Mips64CPU* cpu, const Mips64Decoded* instruction) {
+	if (cpu == NULL || instruction == NULL) {
+		return MIPS64_STATUS_INVALID_ARGUMENT;
+	}
+
+	if (NotWordValue(cpu->gpr[instruction->rs]) || NotWordValue(cpu->gpr[instruction->rt])) {
+		UNPREDICTABLE;
+	}
+
+	uint32_t s = (int32_t)cpu->gpr[instruction->rs];
+	uint64_t value = (int64_t)cpu->gpr[instruction->rt];
+
+	uint64_t temp = value - s;
+
+	if (UINT64_MAX < temp || temp > UINT64_MAX) {
+		return MIPS64_STATUS_INTEGER_OVERFLOW;
+	}
+
+	if (instruction->rd != 0u) {
+		cpu->gpr[instruction->rd] = sign_extend32(temp);
+	}
+
+	cpu->gpr[0] = UINT64_C(0);
+	cpu->pc += UINT64_C(4);
+
+	return MIPS64_STATUS_OK;
+}
+
+static Mips64Status mips64_execute_swс1(Mips64CPU* cpu, const Mips64Decoded* instruction) {
+	if (cpu == NULL || instruction == NULL) {
+		return MIPS64_STATUS_INVALID_ARGUMENT;
+	}
+
+	/* TODO
+	* Format: SWC2 rt, offset(base)
+		Purpose: Store Word from Floating Point
+		To store a word from an FPR to memory
+		Description: memory[GPR[base] + offset] ← FPR[ft
+		vAddr ← sign_extend(offset) + GPR[base]
+		if vAddr1..0 ≠ 03 then
+		SignalException(AddressError)
+		endif
+		(pAddr, CCA) ← AddressTranslation(vAddr, DATA, STORE)
+		pAddr ← pAddrPSIZE-1..3 || (pAddr2..0 xor (ReverseEndian || 02))
+		bytesel ← vAddr2..0 xor (BigEndianCPU || 02)
+		datadoubleword ← ValueFPR(ft, UNINTERPRETED_WORD) || 08*bytesel
+		StoreMemory(CCA, WORD, datadoubleword, pAddr, vAddr, DATA)
+	*/
+
+	cpu->gpr[0] = UINT64_C(0);
+	cpu->pc += UINT64_C(4);
+
+	return MIPS64_STATUS_OK;
+}
+
+static Mips64Status mips64_execute_swс2(Mips64CPU* cpu, const Mips64Decoded* instruction) {
+	if (cpu == NULL || instruction == NULL) {
+		return MIPS64_STATUS_INVALID_ARGUMENT;
+	}
+
+	/* TODO
+	* Format: SWC2 rt, offset(base)
+		Purpose: Store Word from Coprocessor 2
+		Description: memory[GPR[base] + offset] ← CPR[2,rt,0]
+		Operation:
+		vAddr ← sign_extend(offset) + GPR[base]
+		if vAddr1..0 ≠ 02 then
+		SignalException(AddressError)
+		endif
+		(pAddr, CCA) ← AddressTranslation(vAddr, DATA, STORE)
+		pAddr ← pAddrPSIZE-1..3 || (pAddr2..0 xor (ReverseEndian || 02))
+		bytesel ← vAddr2..0 xor (BigEndianCPU || 02)
+		datadoubleword ← CPR[2,rt,0]63-8*bytesel..0 || 08*bytesel
+		StoreMemory(CCA, WORD, datadoubleword, pAddr, vAddr, DATA)
+	*/
+
+	cpu->gpr[0] = UINT64_C(0);
+	cpu->pc += UINT64_C(4);
+
+	return MIPS64_STATUS_OK;
+}
+
+static Mips64Status mips64_execute_swl(Mips64CPU* cpu, const Mips64Decoded* instruction, const Memory* memory) {
+	if (cpu == NULL || instruction == NULL || memory == NULL) {
+		return MIPS64_STATUS_INVALID_ARGUMENT;
+	}
+
+	/* TODO
+	Operation:
+		vAddr ← sign_extend(offset) + GPR[base]
+		(pAddr, CCA) ← AddressTranslation (vAddr, DATA, STORE)
+		pAddr ← pAddrPSIZE-1..3 || (pAddr2..0 xor ReverseEndian3)
+		If BigEndianMem = 0 then
+		pAddr ← pAddrPSIZE-1..2 || 02
+		endif
+		byte ← vAddr1..0 xor BigEndianCPU2
+		if (vAddr2 xor BigEndianCPU) = 0 then
+		datadoubleword ← 032 || 024-8*byte || GPR[rt]31..24-8*byte
+		else
+		datadoubleword ← 024-8*byte || GPR[rt]31..24-8*byte || 032
+		endif
+		StoreMemory(CCA, byte, datadoubleword, pAddr, vAddr, DATA)
+	*/
+	uint8_t byte;
+
+	uint64_t memory_address = cpu->gpr[instruction->base + instruction->offset];
+
+	if (memory_address != 0u) {
+		memory_address = cpu->gpr[instruction->rt];
+	}
+
+	mips64_memory_read8(memory, memory_address, &byte);
+
+	cpu->gpr[0] = UINT64_C(0);
+	cpu->pc += UINT64_C(4);
+	return MIPS64_STATUS_OK;
+	cpu->gpr[0] = UINT64_C(0);
+	cpu->pc += UINT64_C(4);
+
+	return MIPS64_STATUS_OK;
+}
+
+static Mips64Status mips64_execute_swr(Mips64CPU* cpu, const Mips64Decoded* instruction, const Memory* memory) {
+	if (cpu == NULL || instruction == NULL || memory == NULL) {
+		return MIPS64_STATUS_INVALID_ARGUMENT;
+	}
+
+	/* TODO
+	Operation:
+		vAddr ← sign_extend(offset) + GPR[base]
+		(pAddr, CCA) ← AddressTranslation (vAddr, DATA, STORE)
+		pAddr ← pAddrPSIZE-1..3 || (pAddr2..0 xor ReverseEndian3)
+		If BigEndianMem = 0 then
+		pAddr ← pAddrPSIZE-1..2 || 02
+		endif
+		byte ← vAddr1..0 xor BigEndianCPU2
+		if (vAddr2 xor BigEndianCPU) = 0 then
+		datadoubleword ← 032 || 024-8*byte || GPR[rt]31..24-8*byte
+		else
+		datadoubleword ← 024-8*byte || GPR[rt]31..24-8*byte || 032
+		endif
+		StoreMemory(CCA, byte, datadoubleword, pAddr, vAddr, DATA)
+	*/
+	uint8_t byte;
+
+	uint64_t memory_address = cpu->gpr[instruction->base + instruction->offset];
+
+	if (memory_address != 0u) {
+		memory_address = cpu->gpr[instruction->rt];
+	}
+
+	mips64_memory_read8(memory, memory_address, &byte);
+
+	cpu->gpr[0] = UINT64_C(0);
+	cpu->pc += UINT64_C(4);
+	return MIPS64_STATUS_OK;
+}
+
+static Mips64Status mips64_execute_xor(Mips64CPU* cpu, const Mips64Decoded* instruction) {
+	if (cpu == NULL || instruction == NULL) {
+		return MIPS64_STATUS_INVALID_ARGUMENT;
+	}
+
+	uint64_t v1 = cpu->gpr[instruction->rs];
+	uint64_t v2 = cpu->gpr[instruction->rt];
+
+	uint64_t result = v1 | v2;
+
+	if (instruction->rd != 0) {
+		cpu->gpr[instruction->rd] = result;
+	}
+
+	cpu->gpr[0] = UINT64_C(0);
+	cpu->pc += UINT64_C(4);
+	
+	return MIPS64_STATUS_OK;
+}
+
+static Mips64Status mips64_execute_xori(Mips64CPU* cpu, const Mips64Decoded* instruction) {
+	if (cpu == NULL || instruction == NULL) {
+		return MIPS64_STATUS_INVALID_ARGUMENT;
+	}
+
+	uint64_t v1 = cpu->gpr[instruction->rs];
+	uint64_t v2 = zero_extend(instruction->immediate);
+
+	uint64_t result = v1 | v2;
+
+	if (instruction->rd != 0) {
+		cpu->gpr[instruction->rd] = result;
+	}
+
+	cpu->gpr[0] = UINT64_C(0);
+	cpu->pc += UINT64_C(4);
+
+	return MIPS64_STATUS_OK;
+}
 
 // =================================================================FUNCT==============================
 static Mips64Status mips64_execute_add(Mips64CPU* cpu, const Mips64Decoded* instruction) {
@@ -2919,26 +3160,116 @@ static Mips64Status mips64_execute_subu(Mips64CPU* cpu, const Mips64Decoded* ins
 	return MIPS64_STATUS_OK;
 }
 
-static Mips64Status mips64_execute_sw(Mips64CPU* cpu, const Mips64Decoded* instruction) {
+static Mips64Status mips64_execute_sync(Mips64CPU* cpu, const Mips64Decoded* instruction, const Mips64Sync* stype) {
+	if (cpu == NULL || instruction == NULL || stype == NULL) {
+		return MIPS64_STATUS_INVALID_ARGUMENT;
+	}
+
+	uint8_t stype = instruction->shamt & 0x1Fu;
+
+	Mips64Status status = SyncOperation(stype);
+
+	if (status != MIPS64_STATUS_OK) {
+		return status;
+	}
+
+	cpu->gpr[0] = UINT64_C(0);
+	cpu->pc += UINT64_C(4);
+
+	return MIPS64_STATUS_OK;
+}
+
+static Mips64Status mips64_cpu_syscall(Mips64CPU* cpu, const Mips64Decoded* instruction) {
 	if (cpu == NULL || instruction == NULL) {
 		return MIPS64_STATUS_INVALID_ARGUMENT;
 	}
 
-	if (NotWordValue(cpu->gpr[instruction->rs]) || NotWordValue(cpu->gpr[instruction->rt])) {
-		UNPREDICTABLE;
+	return MIPS64_STATUS_SYSTEMCALL;
+}
+
+
+static Mips64Status mips64_cpu_teq(Mips64CPU* cpu, const Mips64Decoded* instruction) {
+	if (cpu == NULL || instruction == NULL) {
+		return MIPS64_STATUS_INVALID_ARGUMENT;
 	}
 
-	uint32_t s = (int32_t)cpu->gpr[instruction->rs];
-	uint64_t value = (int64_t)cpu->gpr[instruction->rt];
+	uint64_t v1 = cpu->gpr[instruction->rs];
+	uint64_t v2 = cpu->gpr[instruction->rt];
 
-	uint64_t temp = value - s;
-
-	if (UINT64_MAX < temp || temp > UINT64_MAX) {
-		return MIPS64_STATUS_INTEGER_OVERFLOW;
+	if (v1 == v2) {
+		return MIPS64_STATUS_TRAP;
 	}
 
-	if (instruction->rd != 0u) {
-		cpu->gpr[instruction->rd] = sign_extend32(temp);
+	cpu->gpr[0] = UINT64_C(0);
+	cpu->pc += UINT64_C(4);
+
+	return MIPS64_STATUS_OK;
+}
+
+static Mips64Status mips64_cpu_tge(Mips64CPU* cpu, const Mips64Decoded* instruction) {
+	if (cpu == NULL || instruction == NULL) {
+		return MIPS64_STATUS_INVALID_ARGUMENT;
+	}
+
+	int64_t v1 = cpu->gpr[instruction->rs];
+	int64_t v2 = cpu->gpr[instruction->rt];
+
+	if (v1 >= v2) {
+		return MIPS64_STATUS_TRAP;
+	}
+
+	cpu->gpr[0] = INT64_C(0);
+	cpu->pc += INT64_C(4);
+
+	return MIPS64_STATUS_OK;
+}
+
+static Mips64Status mips64_cpu_tlt(Mips64CPU* cpu, const Mips64Decoded* instruction) {
+	if (cpu == NULL || instruction == NULL) {
+		return MIPS64_STATUS_INVALID_ARGUMENT;
+	}
+
+	int64_t v1 = cpu->gpr[instruction->rs];
+	int64_t v2 = cpu->gpr[instruction->rt];
+
+	if (v1 < v2) {
+		return MIPS64_STATUS_TRAP;
+	}
+
+	cpu->gpr[0] = INT64_C(0);
+	cpu->pc += INT64_C(4);
+
+	return MIPS64_STATUS_OK;
+}
+
+static Mips64Status mips64_cpu_tltu(Mips64CPU* cpu, const Mips64Decoded* instruction) {
+	if (cpu == NULL || instruction == NULL) {
+		return MIPS64_STATUS_INVALID_ARGUMENT;
+	}
+
+	uint64_t v1 = cpu->gpr[instruction->rs];
+	uint64_t v2 = cpu->gpr[instruction->rt];
+
+	if (v1 < v2) {
+		return MIPS64_STATUS_TRAP;
+	}
+
+	cpu->gpr[0] = UINT64_C(0);
+	cpu->pc += UINT64_C(4);
+
+	return MIPS64_STATUS_OK;
+}
+
+static Mips64Status mips64_cpu_tne(Mips64CPU* cpu, const Mips64Decoded* instruction) {
+	if (cpu == NULL || instruction == NULL) {
+		return MIPS64_STATUS_INVALID_ARGUMENT;
+	}
+
+	int64_t v1 = cpu->gpr[instruction->rs];
+	int64_t v2 = cpu->gpr[instruction->rt];
+
+	if (v1 != v2) {
+		return MIPS64_STATUS_TRAP;
 	}
 
 	cpu->gpr[0] = UINT64_C(0);
@@ -2970,6 +3301,14 @@ Mips64Status mips64_cpu_execute(Mips64CPU* cpu, const Mips64Decoded* raw_instruc
 	default:
 		return MIPS64_STATUS_NOT_IMPLEMENTED;
 	}
+}
+
+static Mips64Status mips64_cpu_syscall(Mips64CPU* cpu, const Mips64Decoded* instruction) {
+	if (cpu == NULL || instruction == NULL) {
+		return MIPS64_STATUS_INVALID_ARGUMENT;
+	}
+
+	return MIPS64_STATUS_SYSTEMCALL;
 }
 
 static Mips64Status mips64_execute_break(Mips64CPU* cpu, const Mips64Decoded* instruction) {
