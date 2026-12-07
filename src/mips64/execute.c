@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <immintrin.h>
 #include <intrin.h>
+#include <inttypes.h> // for GCC / CLANG
 
 #include "mips64/execute.h"
 
@@ -1949,11 +1950,16 @@ static Mips64Status mips64_execute_dmult(Mips64CPU* cpu, const Mips64Decoded* in
 	int64_t p = (int64_t)cpu->gpr[instruction->rs];
 	int64_t d = (int64_t)cpu->gpr[instruction->rt];
 
+#if defined(_WIN32)
 	int64_t prod = p * d;
-
 	cpu->lo = prod;
 	cpu->hi = _umul128(p, d, &prod);
+#elif defined (__GNUC__) || defined(__clang__)
+	constexpr const __int128 prod = p * d;
 
+	cpu->lo = (int64_t)prod->lo;
+	cpu->hi = prod;
+#endif
 	cpu->gpr[0] = INT64_C(0);
 	cpu->pc += INT64_C(4);
 
@@ -1968,10 +1974,18 @@ static Mips64Status mips64_execute_dmultu(Mips64CPU* cpu, const Mips64Decoded* i
 	uint64_t p = cpu->gpr[instruction->rs];
 	uint64_t d = cpu->gpr[instruction->rt];
 
+#if defined(_WIN32)
 	uint64_t prod = p * d;
-
 	cpu->lo = prod;
 	cpu->hi = _umul128(p, d, &prod);
+#elif defined (__GNUC__) || defined(__clang__)
+	constexpr const unsigned __int128 prod = p * d;
+
+	cpu->lo = (uint64_t)prod->lo;
+	cpu->hi = prod;
+#endif
+	cpu->gpr[0] = INT64_C(0);
+	cpu->pc += INT64_C(4);
 
 	cpu->gpr[0] = UINT64_C(0);
 	cpu->pc += UINT64_C(4);
