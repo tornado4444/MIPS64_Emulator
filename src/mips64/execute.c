@@ -282,7 +282,7 @@ static Mips64Status mips64_execute_bgtz(Mips64CPU* cpu, const Mips64Decoded* ins
 	return MIPS64_STATUS_OK;
 }
 
-static Mips64Status mips64_execute_bgtz(Mips64CPU* cpu, const Mips64Decoded* instruction) {
+static Mips64Status mips64_execute_bgtzl(Mips64CPU* cpu, const Mips64Decoded* instruction) {
 	if (cpu == NULL || instruction == NULL) {
 		return MIPS64_STATUS_INVALID_ARGUMENT;
 	}
@@ -348,17 +348,51 @@ static Mips64Status mips64_execute_blezl(Mips64CPU* cpu, const Mips64Decoded* in
 		cpu->pc += 8;
 	}
 
-	cpu->gpr[0] = UINT64_C(0);
-	cpu->pc += UINT64_C(4);
+	cpu->gpr[0] = INT64_C(0);
+	cpu->pc += INT64_C(4);
 
 	return MIPS64_STATUS_OK;
 }
+
+static Mips64Status mips64_execute_bltz(Mips64CPU* cpu, const Mips64Decoded* instruction) {
+
+	int64_t target_offset = (int64_t)(int16_t)instruction->offset * INT64_C(4);
+	bool condition = cpu->gpr[instruction->rs] < INT64_C(0);
+
+	if (condition) {
+		cpu->branch_target = cpu->pc + INT64_C(4) + (uint64_t)target_offset;
+
+		cpu->branch_pending = true;
+	}
+
+	cpu->gpr[0] = INT64_C(0);
+	cpu->pc += INT64_C(4);
+
+	return MIPS64_STATUS_OK;
+}
+
+// TODO REGIMM!!!!!
+//static Mips64Status mips64_execute_bltzall(Mips64CPU* cpu, const Mips64Decoded* instruction) {
+//
+//	int64_t target_offset = (int64_t)(int16_t)instruction->offset * INT64_C(4);
+//	bool condition = cpu->gpr[instruction->rs] < INT64_C(0);
+//
+//
+//	if (condition) {
+//		cpu->branch_target = cpu->pc + UINT64_C(4) + (uint64_t)target_offset;
+//
+//		cpu->branch_pending = true;
+//	}
+//
+//	cpu->gpr[31] = UINT64_C(8);
+//
+//	return MIPS64_STATUS_OK;
+//}
 
 static Mips64Status mips64_execute_bne(Mips64CPU* cpu, const Mips64Decoded* instruction)  {
 	if (cpu == NULL || instruction == NULL) {
 		return MIPS64_STATUS_INVALID_ARGUMENT;
 	}
-
 
 	int64_t target_offset = (int64_t)(int16_t)instruction->offset * INT64_C(4);
 	bool condition = (cpu->gpr[instruction->rs] != cpu->gpr[instruction->rt]);
@@ -3292,7 +3326,7 @@ static Mips64Status mips64_cpu_tne(Mips64CPU* cpu, const Mips64Decoded* instruct
 	return MIPS64_STATUS_OK;
 }
 
-Mips64Status mips64_cpu_execute(Mips64CPU* cpu, const Mips64Decoded* raw_instruction) {
+Mips64Status mips64_cpu_execute(Mips64CPU* cpu, const Mips64Decoded* raw_instruction, const Memory* memory) {
 	if (cpu == NULL || raw_instruction == NULL) {
 		return MIPS64_STATUS_INVALID_ARGUMENT;
 	}
@@ -3302,18 +3336,235 @@ Mips64Status mips64_cpu_execute(Mips64CPU* cpu, const Mips64Decoded* raw_instruc
 	}
 
 	switch (raw_instruction->opcode) {
+		case MIPS64_OPCODE_J: 
+			return mips64_execute_j(cpu, raw_instruction);
+		case MIPS64_OPCODE_JAL:
+			return mips64_execute_jal(cpu, raw_instruction);
+		case MIPS64_OPCODE_BEQ:
+			return mips64_execute_beq(cpu, raw_instruction);
+		case MIPS64_OPCODE_BNE: 
+			return mips64_execute_bne(cpu, raw_instruction);
+		case MIPS64_OPCODE_BLEZ:
+			return mips64_execute_blez(cpu, raw_instruction);
+		case MIPS64_OPCODE_BGTZ:
+			return mips64_execute_bgtz(cpu, raw_instruction);
+		case MIPS64_OPCODE_ADDI:
+			return mips64_execute_addi(cpu, raw_instruction);
+		case MIPS64_OPCODE_ADDIU:
+			return mips64_execute_addiu(cpu, raw_instruction);
+		case MIPS64_OPCODE_SLTI:
+			return mips64_execute_slti(cpu, raw_instruction);
+		case MIPS64_OPCODE_SLTIU:
+			return mips64_execute_sltiu(cpu, raw_instruction);
+		case MIPS64_OPCODE_ANDI:
+			return mips64_execute_andi(cpu, raw_instruction);
+		case MIPS64_OPCODE_ORI:
+			return mips64_execute_ori(cpu, raw_instruction);
+		case MIPS64_OPCODE_XORI:
+			return mips64_execute_xori(cpu, raw_instruction);
+		case MIPS64_OPCODE_LUI:
+			return mips64_execute_lui(cpu, raw_instruction);
+		/*case MIPS64_OPCODE_COP0:
+		case MIPS64_OPCODE_COP1:
+		case MIPS64_OPCODE_COP2:*/
+		// case MIPS64_OPCODE_COP1X:
+		case MIPS64_OPCODE_BEQL:
+			return mips64_execute_beql(cpu, raw_instruction);
+		case MIPS64_OPCODE_BNEL: 
+			return mips64_execute_bnel(cpu, raw_instruction);
+		case MIPS64_OPCODE_BLEZL: 
+			return mips64_execute_blezl(cpu, raw_instruction);
+		case MIPS64_OPCODE_BGTZL:
+			return mips64_execute_bgtzl(cpu, raw_instruction);
+		case MIPS64_OPCODE_DADDI:
+			return mips64_execute_daddi(cpu, raw_instruction);
 		case MIPS64_OPCODE_DADDIU:
 			return mips64_execute_daddiu(cpu, raw_instruction);
-
+		case MIPS64_OPCODE_LDL:
+			return mips64_execute_ldl(cpu, raw_instruction, memory);
+		case MIPS64_OPCODE_LDR:
+			return mips64_execute_ldr(cpu, raw_instruction, memory);
+		// case SPECIAL2
+		case MIPS64_OPCODE_JALX:
+			return mips64_execute_jalx(cpu, raw_instruction);
+		// case SPECIAL 3   
+		case MIPS64_OPCODE_LB:
+			return mips64_execute_lb(cpu, raw_instruction, memory);
+		case MIPS64_OPCODE_LH:
+			return mips64_execute_lh(cpu, raw_instruction, memory);
+		case MIPS64_OPCODE_LWL:
+			return mips64_execute_lwl(cpu, raw_instruction, memory);
+		case MIPS64_OPCODE_LW:
+			return mips64_execute_lw(cpu, raw_instruction, memory);
+		case MIPS64_OPCODE_LBU:
+			return mips64_execute_lbu(cpu, raw_instruction, memory);
+		case MIPS64_OPCODE_LHU:
+			return mips64_execute_lhu(cpu, raw_instruction, memory);
+		case MIPS64_OPCODE_LWR:
+			return mips64_execute_lwr(cpu, raw_instruction, memory);
+		case MIPS64_OPCODE_LWU:
+			return mips64_execute_lwu(cpu, raw_instruction, memory);
+		case MIPS64_OPCODE_SB:
+			return mips64_execute_sb(cpu, raw_instruction, memory);
+		case MIPS64_OPCODE_SH:
+			return mips64_execute_sh(cpu, raw_instruction, memory);
+		case MIPS64_OPCODE_SW:
+			return mips64_execute_sw(cpu, raw_instruction);
+		case MIPS64_OPCODE_SDL:
+			return mips64_execute_sdl(cpu, raw_instruction, memory);
+		case MIPS64_OPCODE_SDR:
+			return mips64_execute_sdr(cpu, raw_instruction, memory);
+		case MIPS64_OPCODE_SWR:
+			return mips64_execute_swr(cpu, raw_instruction, memory);
+		// case MIPS64_OPCODE_CACHE		= 0x2F,
+		/* TODO case MIPS64_OPCODE_LL:
+			return mips64_execute_ll(cpu, raw_instruction, memory);
+		case MIPS64_OPCODE_LWC1:
+			return mips64_execute_lwc1(cpu, raw_instruction);
+		case MIPS64_OPCODE_LWC2:
+			return mips64_execute_lwc2(cpu, raw_instruction);*/
+		/* TODO case MIPS64_OPCODE_PREF:
+			return mips64_execute_jal(cpu, raw_instruction);*/
+		case MIPS64_OPCODE_LLD:
+			return mips64_execute_lld(cpu, raw_instruction, memory);
+		case MIPS64_OPCODE_LDC1:
+			return mips64_execute_ldc1 (cpu, raw_instruction, memory);
+		case MIPS64_OPCODE_LDC2:
+			return mips64_execute_ldc2(cpu, raw_instruction, memory);
+		case MIPS64_OPCODE_LD:
+			return mips64_execute_ld(cpu, raw_instruction, memory);
+		/*TODO case MIPS64_OPCODE_SC:
+			return mips64_execute_sc(cpu, raw_instruction);
+		case MIPS64_OPCODE_SWC1:
+			return mips64_execute_swc1(cpu, raw_instruction);
+		case MIPS64_OPCODE_SWC2:
+			return mips64_execute_swc2(cpu, raw_instruction);*/
+		case MIPS64_OPCODE_SCD:
+			return mips64_execute_scd(cpu, raw_instruction, memory);
+		case MIPS64_OPCODE_SDC1:
+			return mips64_execute_sdc1(cpu, raw_instruction, memory);
+		case MIPS64_OPCODE_SDC2:
+			return mips64_execute_sdc2(cpu, raw_instruction, memory);
+		case MIPS64_OPCODE_SD:
+			return mips64_execute_sd(cpu, raw_instruction, memory);
 		default:
 			return MIPS64_STATUS_NOT_IMPLEMENTED;
 	}
 
 	switch (raw_instruction->function) {
-	case 1:
-	case 2:
-	default:
-		return MIPS64_STATUS_NOT_IMPLEMENTED;
+		case MIPS64_FUNCT_SLL:		
+		case MIPS64_FUNCT_MOVCI:
+		case MIPS64_FUNCT_SRL:	
+		case MIPS64_FUNCT_SRA:
+		case MIPS64_FUNCT_SLLV:	
+		case MIPS64_FUNCT_SRLV:	
+		case MIPS64_FUNCT_SRAV:	
+		case MIPS64_FUNCT_JR:		
+		case MIPS64_FUNCT_JALR:	
+		case MIPS64_FUNCT_MOVZ:	
+		case MIPS64_FUNCT_MOVN:	
+		case MIPS64_FUNCT_SYSCALL:
+		case MIPS64_FUNCT_BREAK:
+		case MIPS64_FUNCT_SYNC:	
+		case MIPS64_FUNCT_MFHI:	
+		case MIPS64_FUNCT_MTHI:	
+		case MIPS64_FUNCT_MFLO:	
+		case MIPS64_FUNCT_MTLO:	
+		case MIPS64_FUNCT_DSLLV:	
+		case MIPS64_FUNCT_DSRLV:	
+		case MIPS64_FUNCT_DSRAV:	
+		case MIPS64_FUNCT_MULT:	
+		case MIPS64_FUNCT_MULTU:	
+		case MIPS64_FUNCT_DIV:	
+		case MIPS64_FUNCT_DIVU:	
+		case MIPS64_FUNCT_DMULT:	
+		case MIPS64_FUNCT_DMULTU:	
+		case MIPS64_FUNCT_DDIV:	
+		case MIPS64_FUNCT_DDIVU:	
+		case MIPS64_FUNCT_ADD:	
+		case MIPS64_FUNCT_ADDU:	
+		case MIPS64_FUNCT_SUB:	
+		case MIPS64_FUNCT_SUBU:	
+		case MIPS64_FUNCT_AND:	
+		case MIPS64_FUNCT_OR:		
+		case MIPS64_FUNCT_XOR:	
+		case MIPS64_FUNCT_NOR:	
+		case MIPS64_FUNCT_SLT:	
+		case MIPS64_FUNCT_SLTU:	
+		case MIPS64_FUNCT_DADD:	
+		case MIPS64_FUNCT_DADDU:	
+		case MIPS64_FUNCT_DSUB:	
+		case MIPS64_FUNCT_TGE:	
+		case MIPS64_FUNCT_TGEU:	
+		case MIPS64_FUNCT_DSUBU:	
+		case MIPS64_FUNCT_TLT	
+		case MIPS64_FUNCT_TLTU	
+		case MIPS64_FUNCT_TEQ	
+		case MIPS64_FUNCT_TNE	
+		case MIPS64_FUNCT_DSLL	
+		case MIPS64_FUNCT_DSRL	
+		case MIPS64_FUNCT_DSRA	
+		case MIPS64_FUNCT_DSLL32	
+		case MIPS64_FUNCT_DSRL32	
+		case MIPS64_FUNCT_DSRA32	
+		case MIPS64_FUNCT_SLL	
+		case MIPS64_FUNCT_MOVCI	
+		case MIPS64_FUNCT_SRL	
+		case MIPS64_FUNCT_SRA	
+		case MIPS64_FUNCT_SLLV	
+		case MIPS64_FUNCT_SRLV	
+		case MIPS64_FUNCT_SRAV	
+		case MIPS64_FUNCT_JR		
+		case MIPS64_FUNCT_JALR	
+		case MIPS64_FUNCT_MOVZ	
+		case MIPS64_FUNCT_MOVN	
+		case MIPS64_FUNCT_SYSCALL
+		case MIPS64_FUNCT_BREAK	
+		case MIPS64_FUNCT_SYNC	
+		case MIPS64_FUNCT_MFHI	
+		case MIPS64_FUNCT_MTHI	
+		case MIPS64_FUNCT_MFLO	
+		case MIPS64_FUNCT_MTLO	
+		case MIPS64_FUNCT_DSLLV	
+		case MIPS64_FUNCT_DSRLV	
+		case MIPS64_FUNCT_DSRAV	
+		case MIPS64_FUNCT_MULT	
+		case MIPS64_FUNCT_MULTU	
+		case MIPS64_FUNCT_DIV	
+		case MIPS64_FUNCT_DIVU	
+		case MIPS64_FUNCT_DMULT	
+		case MIPS64_FUNCT_DMULTU	
+		case MIPS64_FUNCT_DDIV	
+		case MIPS64_FUNCT_DDIVU	
+		case MIPS64_FUNCT_ADD	
+		case MIPS64_FUNCT_ADDU	
+		case MIPS64_FUNCT_SUB	
+		case MIPS64_FUNCT_SUBU	
+		case MIPS64_FUNCT_AND	
+		case MIPS64_FUNCT_OR		
+		case MIPS64_FUNCT_XOR	
+		case MIPS64_FUNCT_NOR	
+		case MIPS64_FUNCT_SLT	
+		case MIPS64_FUNCT_SLTU	
+		case MIPS64_FUNCT_DADD	
+		case MIPS64_FUNCT_DADDU	
+		case MIPS64_FUNCT_DSUB	
+		case MIPS64_FUNCT_TGE	
+		case MIPS64_FUNCT_TGEU	
+		case MIPS64_FUNCT_DSUBU	
+		case MIPS64_FUNCT_TLT	
+		case MIPS64_FUNCT_TLTU	
+		case MIPS64_FUNCT_TEQ	
+		case MIPS64_FUNCT_TNE	
+		case MIPS64_FUNCT_DSLL	
+		case MIPS64_FUNCT_DSRL	
+		case MIPS64_FUNCT_DSRA	
+		case MIPS64_FUNCT_DSLL32	
+		case MIPS64_FUNCT_DSRL32	
+		case MIPS64_FUNCT_DSRA32	
+
+		default:
+			return MIPS64_STATUS_NOT_IMPLEMENTED;
 	}
 }
 
